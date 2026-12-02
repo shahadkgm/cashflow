@@ -1,7 +1,9 @@
-import type {
-  InputHTMLAttributes,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
+import { Eye, EyeOff } from 'lucide-react'
+import {
+  useState,
+  type InputHTMLAttributes,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from 'react'
 
 const BASE_INPUT_CLASSES =
@@ -32,20 +34,42 @@ export function InputField({
   error,
   required,
   id,
+  type,
   className = '',
   ...rest
 }: InputHTMLAttributes<HTMLInputElement> & {
   label?: string
   error?: string
 }) {
+  const [showPassword, setShowPassword] = useState(false)
+  const isPasswordField = type === 'password'
+  const effectiveType = isPasswordField && showPassword ? 'text' : type
+
   return (
     <div className={className}>
       {label && <FieldLabel label={label} required={required} htmlFor={id} />}
-      <input
-        id={id}
-        className={`${BASE_INPUT_CLASSES} ${error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15' : ''}`}
-        {...rest}
-      />
+      <div className="relative">
+        <input
+          id={id}
+          type={effectiveType}
+          className={`${BASE_INPUT_CLASSES} ${isPasswordField ? 'pr-10' : ''} ${error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15' : ''}`}
+          {...rest}
+        />
+        {isPasswordField && (
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          >
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" />
+            ) : (
+              <Eye className="h-4 w-4" />
+            )}
+          </button>
+        )}
+      </div>
       {error && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{error}</p>}
     </div>
   )

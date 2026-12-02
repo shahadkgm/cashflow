@@ -25,7 +25,10 @@ export function getServerEnv(): ServerEnv {
     NODE_ENV: process.env.NODE_ENV,
   })
   if (!parsed.success) {
-    throw new Error(`Invalid server environment: ${parsed.error.message}`)
+    const first = parsed.error.issues[0]
+    throw new Error(
+      `Invalid server environment (${first?.path.join('.') || 'config'}): ${first?.message || 'Check environment variables'}`,
+    )
   }
   if (
     parsed.data.NODE_ENV === 'production' &&

@@ -6,6 +6,7 @@ import {
   ensureDatabaseIndexes,
   setTestDbOverride,
 } from '@/server/db/mongo'
+import { authService } from '@/server/services/authService'
 import { cashService } from '@/server/services/cashService'
 import { dashboardService } from '@/server/services/dashboardService'
 import { incomeExpenseService } from '@/server/services/incomeExpenseService'
@@ -57,6 +58,33 @@ describe('Authentication Crypto & JWT', () => {
     const payload = await verifyAuthToken(token)
     expect(payload?.username).toBe('owner')
     expect(await verifyAuthToken('invalid.jwt.token')).toBeNull()
+  })
+
+  it('bootstraps the seed owner once when users collection is empty and SEED_OWNER_* env is set', async () => {
+    const prevUser = process.env.SEED_OWNER_USERNAME
+    const prevEmail = process.env.SEED_OWNER_EMAIL
+    const prevPass = process.env.SEED_OWNER_PASSWORD
+    process.env.SEED_OWNER_USERNAME = 'najad'
+    process.env.SEED_OWNER_EMAIL = 'najad@example.com'
+    process.env.SEED_OWNER_PASSWORD = 'SecretPass@2026'
+
+    try {
+      await expect(
+        authService.login('najad', 'WrongPass@2026'),
+      ).rejects.toThrow()
+
+      const owner = await authService.login('najad', 'SecretPass@2026')
+      expect(owner.username).toBe('najad')
+
+      // Once an owner exists, another unknown user cannot bootstrap
+      await expect(
+        authService.login('otheruser', 'SecretPass@2026'),
+      ).rejects.toThrow()
+    } finally {
+      process.env.SEED_OWNER_USERNAME = prevUser
+      process.env.SEED_OWNER_EMAIL = prevEmail
+      process.env.SEED_OWNER_PASSWORD = prevPass
+    }
   })
 })
 

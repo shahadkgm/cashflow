@@ -1,14 +1,54 @@
 import { ObjectId } from 'mongodb'
 import type { AuthUserDTO } from '@/shared/types/finance'
 import { hashPassword, verifyPassword } from '../auth/password'
+import { getCollections } from '../db/mongo'
 import { ConflictError, NotFoundError, UnauthorizedError } from '../errors'
 import { categoryRepository } from '../repositories/categoryRepository'
 import { userRepository } from '../repositories/userRepository'
 import { toAuthUserDTO } from './mappers'
 
+async function maybeBootstrapSeedOwner(
+  identifier: string,
+  password: string,
+) {
+  const seedPassword = process.env.SEED_OWNER_PASSWORD?.trim()
+  if (!seedPassword || seedPassword.length < 6) return null
+
+  const { users } = await getCollections()
+  const existingCount = await users.countDocuments({})
+  if (existingCount > 0) return null
+
+  const seedName = process.env.SEED_OWNER_NAME?.trim() || 'Personal Owner'
+  const seedEmail = (
+    process.env.SEED_OWNER_EMAIL?.trim() || 'owner@cashbook.local'
+  ).toLowerCase()
+  const seedUsername = (
+    process.env.SEED_OWNER_USERNAME?.trim() || 'owner'
+  ).toLowerCase()
+
+  const normalizedIdentifier = identifier.trim().toLowerCase()
+  const identifierMatches =
+    normalizedIdentifier === seedUsername || normalizedIdentifier === seedEmail
+
+  if (!identifierMatches || password !== seedPassword) {
+    return null
+  }
+
+  const passwordHash = await hashPassword(seedPassword)
+  return userRepository.createUser({
+    name: seedName,
+    username: seedUsername,
+    email: seedEmail,
+    passwordHash,
+  })
+}
+
 export const authService = {
   async login(identifier: string, password: string): Promise<AuthUserDTO> {
-    const user = await userRepository.findByIdentifier(identifier)
+    let user = await userRepository.findByIdentifier(identifier)
+    if (!user) {
+      user = await maybeBootstrapSeedOwner(identifier, password)
+    }
     if (!user) {
       throw new UnauthorizedError('Invalid username/email or password')
     }
