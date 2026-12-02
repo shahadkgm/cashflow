@@ -1,0 +1,174 @@
+import { ObjectId, type Filter } from 'mongodb'
+import type { KhataEntryType } from '@/shared/constants/finance'
+import { getCollections, type KhataEntryDoc } from '../db/mongo'
+
+export interface PartyLedgerAggregate {
+  partyId: ObjectId
+  totalYouGavePaise: number
+  totalYouGotPaise: number
+  lastTransactionDateKey: string | null
+  entryCount: number
+}
+
+export const khataRepository = {
+  async listByOwner(
+    ownerId: ObjectId,
+    filters?: {
+      partyId?: ObjectId
+      search?: string
+      startDateKey?: string
+      endDateKey?: string
+    },
+  ): Promise<KhataEntryDoc[]> {
+    const { khataEntries } = await getCollections()
+    const query: Filter<KhataEntryDoc> = { ownerId }
+    if (filters?.partyId) {
+      query.partyId = filters.partyId
+    }
+    if (filters?.startDateKey || filters?.endDateKey) {
+      query.dateKey = {}
+      if (filters.startDateKey) query.dateKey.$gte = filters.startDateKey
+      if (filters.endDateKey) query.dateKey.$lte = filters.endDateKey
+    }
+    if (filters?.search?.trim()) {
+      const term = filters.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      query.$or = [
+        { description: { $regex: term, $options: 'i' } },
+        { attachmentNote: { $regex: term, $options: 'i' } },
+      ]
+    }
+    return khataEntries.find(query).sort({ dateKey: 1, createdAt: 1 }).toArray()
+  },
+
+  async findById(ownerId: ObjectId, id: ObjectId): Promise<KhataEntryDoc | null> {
+    const { khataEntries } = await getCollections()
+    return khataEntries.findOne({ _id: id, ownerId })
+  },
+
+  async countByParty(ownerId: ObjectId, partyId: ObjectId): Promise<number> {
+    const { khataEntries } = await getCollections()
+    return khataEntries.countDocuments({ ownerId, partyId })
+  },
+
+  async aggregateByPartyForOwner(
+    ownerId: ObjectId,
+  ): Promise<Map<string, PartyLedgerAggregate>> {
+    const { khataEntries } = await getCollections()
+    const rows = await khataEntries
+      .aggregate<{
+        _id: ObjectId
+        totalYouGavePaise: number
+        totalYouGotPaise: number
+        lastTransactionDateKey: string | null
+        entryCount: number
+      }>([
+        { $match: { ownerId } },
+        {
+          $group: {
+            _id: '$partyId',
+            totalYouGavePaise: {
+              $sum: { $cond: [{ $eq: ['$type', 'you_gave'] }, '$amountPaise', 0] },
+            },
+            totalYouGotPaise: {
+              $sum: { $cond: [{ $eq: ['$type', 'you_got'] }, '$amountPaise', 0] },
+            },
+            lastTransactionDateKey: { $max: '$dateKey' },
+            entryCount: { $sum: 1 },
+          },
+        },
+      ])
+      .toArray()
+
+    const map = new Map<string, PartyLedgerAggregate>()
+    for (const row of rows) {
+      map.set(row._id.toHexString(), {
+        partyId: row._id,
+        totalYouGavePaise: row.totalYouGavePaise,
+        totalYouGotPaise: row.totalYouGotPaise,
+        lastTransactionDateKey: row.lastTransactionDateKey,
+        entryCount: row.entryCount,
+      })
+    }
+    return map
+  },
+
+  async create(
+    ownerId: ObjectId,
+    input: {
+      partyId: ObjectId
+      type: KhataEntryType
+      amountPaise: number
+      dateKey: string
+      description: string
+      attachmentNote: string
+      linkedCashEntryId: ObjectId | null
+    },
+  ): Promise<KhataEntryDoc> {
+    const { khataEntries } = await getCollections()
+    const now = new Date()
+    const doc: KhataEntryDoc = {
+      _id: new ObjectId(),
+      ownerId,
+      partyId: input.partyId,
+      type: input.type,
+      amountPaise: input.amountPaise,
+      dateKey: input.dateKey,
+      description: input.description.trim(),
+      attachmentNote: input.attachmentNote.trim(),
+      linkedCashEntryId: input.linkedCashEntryId,
+      createdAt: now,
+      updatedAt: now,
+    }
+    await khataEntries.insertOne(doc)
+    return doc
+  },
+
+  async update(
+    ownerId: ObjectId,
+    id: ObjectId,
+    input: {
+      partyId: ObjectId
+      type: KhataEntryType
+      amountPaise: number
+      dateKey: string
+      description: string
+      attachmentNote: string
+      linkedCashEntryId: ObjectId | null
+    },
+  ): Promise<KhataEntryDoc | null> {
+    const { khataEntries } = await getCollections()
+    return khataEntries.findOneAndUpdate(
+      { _id: id, ownerId },
+      {
+        $set: {
+          partyId: input.partyId,
+          type: input.type,
+          amountPaise: input.amountPaise,
+          dateKey: input.dateKey,
+          description: input.description.trim(),
+          attachmentNote: input.attachmentNote.trim(),
+          linkedCashEntryId: input.linkedCashEntryId,
+          updatedAt: new Date(),
+        },
+      },
+      { returnDocument: 'after' },
+    )
+  },
+
+  async clearLinkedCashEntryId(
+    ownerId: ObjectId,
+    linkedCashEntryId: ObjectId,
+  ): Promise<void> {
+    const { khataEntries } = await getCollections()
+    await khataEntries.updateMany(
+      { ownerId, linkedCashEntryId },
+      { $set: { linkedCashEntryId: null, updatedAt: new Date() } },
+    )
+  },
+
+  async deleteById(ownerId: ObjectId, id: ObjectId): Promise<boolean> {
+    const { khataEntries } = await getCollections()
+    const result = await khataEntries.deleteOne({ _id: id, ownerId })
+    return result.deletedCount === 1
+  },
+}
