@@ -1,8 +1,17 @@
-const inrFormatter = new Intl.NumberFormat('en-IN', {
+export const AMOUNT_SCALE = 1000 as const
+
+const inrTwoDecimalFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+})
+
+const inrThreeDecimalFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
 })
 
 const inrWholeFormatter = new Intl.NumberFormat('en-IN', {
@@ -13,48 +22,56 @@ const inrWholeFormatter = new Intl.NumberFormat('en-IN', {
 })
 
 /**
- * Formats integer paise into Indian Rupee notation (e.g. 12500050 -> "₹1,25,000.50").
+ * Formats integer milli-rupee units (1 INR = 1000 units) into Indian Rupee notation.
+ * Shows 3 decimals when the 3rd decimal digit is non-zero (e.g. 100125 -> "₹100.125"),
+ * otherwise formats cleanly with 2 decimals (e.g. 125000500 -> "₹1,25,000.50").
  */
 export function formatINR(
-  paise: number,
+  units: number,
   options?: { showSign?: boolean; wholeOnly?: boolean },
 ): string {
-  const safePaise = Number.isFinite(paise) ? Math.trunc(paise) : 0
-  const absRupees = Math.abs(safePaise) / 100
+  const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
+  const absUnits = Math.abs(safeUnits)
+  const absRupees = absUnits / AMOUNT_SCALE
+  const hasThirdDecimal = absUnits % 10 !== 0
+
   const formatted = options?.wholeOnly
     ? inrWholeFormatter.format(Math.round(absRupees))
-    : inrFormatter.format(absRupees)
+    : hasThirdDecimal
+      ? inrThreeDecimalFormatter.format(absRupees)
+      : inrTwoDecimalFormatter.format(absRupees)
 
-  if (safePaise < 0) {
+  if (safeUnits < 0) {
     return `-${formatted}`
   }
-  if (safePaise > 0 && options?.showSign) {
+  if (safeUnits > 0 && options?.showSign) {
     return `+${formatted}`
   }
   return formatted
 }
 
 /**
- * Formats integer paise into plain Indian number grouping without currency symbol (e.g. for PDF tables).
- * Shows decimals only when paise remainder is non-zero.
+ * Formats integer units (1 INR = 1000 units) into plain Indian number grouping without currency symbol.
+ * Shows 0, 2, or 3 decimals depending on precision needed.
  */
-export function formatIndianNumberPlain(paise: number): string {
-  const safePaise = Number.isFinite(paise) ? Math.trunc(paise) : 0
-  const sign = safePaise < 0 ? '-' : ''
-  const absPaise = Math.abs(safePaise)
-  const hasFraction = absPaise % 100 !== 0
+export function formatIndianNumberPlain(units: number): string {
+  const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
+  const sign = safeUnits < 0 ? '-' : ''
+  const absUnits = Math.abs(safeUnits)
+  const digits =
+    absUnits % AMOUNT_SCALE === 0 ? 0 : absUnits % 10 === 0 ? 2 : 3
   const formatted = new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: hasFraction ? 2 : 0,
-    maximumFractionDigits: hasFraction ? 2 : 0,
-  }).format(absPaise / 100)
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(absUnits / AMOUNT_SCALE)
   return `${sign}${formatted}`
 }
 
 /**
- * Formats integer paise for compact chart axes (e.g. ₹1.2L, ₹45K).
+ * Formats integer units for compact chart axes (e.g. ₹1.2L, ₹45K).
  */
-export function formatCompactINR(paise: number): string {
-  const rupees = (Number.isFinite(paise) ? Math.trunc(paise) : 0) / 100
+export function formatCompactINR(units: number): string {
+  const rupees = (Number.isFinite(units) ? Math.trunc(units) : 0) / AMOUNT_SCALE
   const abs = Math.abs(rupees)
   const sign = rupees < 0 ? '-' : ''
   if (abs >= 10_000_000) {
@@ -70,46 +87,53 @@ export function formatCompactINR(paise: number): string {
 }
 
 /**
- * Converts integer paise to a clean decimal string for form inputs (e.g. 10050 -> "100.50").
+ * Converts integer units (1 INR = 1000 units) to a clean decimal string for form inputs.
+ * E.g. 100125 -> "100.125", 100500 -> "100.50", 100000 -> "100.00".
  */
-export function paiseToRupeesString(paise: number): string {
-  const safePaise = Number.isFinite(paise) ? Math.trunc(paise) : 0
-  const sign = safePaise < 0 ? '-' : ''
-  const abs = Math.abs(safePaise)
-  const rupees = Math.floor(abs / 100)
-  const rem = abs % 100
-  return `${sign}${rupees}.${String(rem).padStart(2, '0')}`
+export function paiseToRupeesString(units: number): string {
+  const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
+  const sign = safeUnits < 0 ? '-' : ''
+  const abs = Math.abs(safeUnits)
+  const rupees = Math.floor(abs / AMOUNT_SCALE)
+  const rem = abs % AMOUNT_SCALE
+  if (rem % 10 !== 0) {
+    return `${sign}${rupees}.${String(rem).padStart(3, '0')}`
+  }
+  return `${sign}${rupees}.${String(Math.floor(rem / 10)).padStart(2, '0')}`
 }
 
 /**
- * Parses a decimal Rupee amount (string or number) into exact integer paise without IEEE-754 drift.
- * Throws an Error if invalid or exceeds safe integer bounds.
+ * Parses a decimal Rupee amount (string or number) into exact integer milli-rupee units (1 INR = 1000)
+ * without IEEE-754 drift. Supports up to 3 decimal places (e.g. "100.125", ".50", "100.").
  */
 export function rupeesToPaise(input: string | number): number {
-  const raw = typeof input === 'number' ? String(input) : input.trim().replaceAll(',', '')
+  const raw =
+    typeof input === 'number'
+      ? String(input)
+      : input.trim().replaceAll('₹', '').replaceAll(',', '').replaceAll(/\s+/g, '')
   if (!raw) {
     throw new Error('Amount is required')
   }
-  const match = /^([+-])?(\d+)(?:\.(\d+))?$/.exec(raw)
+  const match = /^([+-])?(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(raw)
   if (!match) {
-    throw new Error('Invalid monetary amount format')
+    throw new Error('Invalid monetary amount format (e.g. 100.125)')
   }
   const sign = match[1] === '-' ? -1 : 1
   const wholePart = match[2] ?? '0'
-  const fracPart = match[3] ?? ''
-  if (fracPart.length > 2) {
-    throw new Error('Amount can have at most 2 decimal places (paise)')
+  const fracPart = match[3] ?? match[4] ?? ''
+  if (fracPart.length > 3) {
+    throw new Error('Amount can have at most 3 decimal places')
   }
-  const paddedFrac = fracPart.padEnd(2, '0')
-  const paise = sign * (Number(wholePart) * 100 + Number(paddedFrac))
-  if (!Number.isSafeInteger(paise)) {
+  const paddedFrac = fracPart.padEnd(3, '0')
+  const units = sign * (Number(wholePart) * AMOUNT_SCALE + Number(paddedFrac))
+  if (!Number.isSafeInteger(units)) {
     throw new Error('Amount exceeds maximum supported value')
   }
-  return paise
+  return units
 }
 
 /**
- * Safely parses user decimal input to paise, returning null if invalid.
+ * Safely parses user decimal input to integer units, returning null if invalid.
  */
 export function tryRupeesToPaise(input: string | number): number | null {
   try {

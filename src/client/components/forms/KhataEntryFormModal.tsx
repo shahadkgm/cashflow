@@ -1,19 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
+import { Check, Edit2, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import {
+  noteOptionsListQueryOptions,
   partiesListQueryOptions,
   useKhataMutations,
+  useNoteOptionMutations,
 } from '@/client/queries/financeQueries'
 import type { KhataEntryDTO, KhataEntryType } from '@/shared/types/finance'
 import { getTodayISTDateKey } from '@/shared/utils/date'
-import { paiseToRupeesString, tryRupeesToPaise } from '@/shared/utils/money'
+import { paiseToRupeesString, rupeesToPaise } from '@/shared/utils/money'
 import { Button } from '../ui/Button'
 import {
   AmountInputField,
+  FieldLabel,
   InputField,
   SelectField,
-  TextareaField,
 } from '../ui/FormControls'
 import { Modal } from '../ui/Modal'
 
@@ -33,38 +36,40 @@ export function KhataEntryFormModal({
   const { data: partiesData } = useQuery(
     partiesListQueryOptions({ type: 'all', includeArchived: false }),
   )
+  const { data: noteOptions = [] } = useQuery(noteOptionsListQueryOptions())
   const { createEntry, updateEntry } = useKhataMutations()
+  const { createOption, updateOption, deleteOption } = useNoteOptionMutations()
 
   const [partyId, setPartyId] = useState(fixedPartyId ?? '')
   const [type, setType] = useState<KhataEntryType>(defaultType)
   const [amountRupees, setAmountRupees] = useState('')
   const [dateKey, setDateKey] = useState(getTodayISTDateKey())
   const [description, setDescription] = useState('')
-  const [attachmentNote, setAttachmentNote] = useState('')
-  const [syncToCashBook, setSyncToCashBook] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const [optionMode, setOptionMode] = useState<'idle' | 'add' | 'edit'>('idle')
+  const [optionDraft, setOptionDraft] = useState('')
+
   const parties = partiesData?.parties ?? []
+  const selectedOptionObj = noteOptions.find((o) => o.label === description) ?? null
 
   useEffect(() => {
     if (!open) return
     setError(null)
+    setOptionMode('idle')
+    setOptionDraft('')
     if (editingEntry) {
       setPartyId(editingEntry.partyId)
       setType(editingEntry.type)
       setAmountRupees(paiseToRupeesString(editingEntry.amountPaise))
       setDateKey(editingEntry.dateKey)
       setDescription(editingEntry.description)
-      setAttachmentNote(editingEntry.attachmentNote)
-      setSyncToCashBook(Boolean(editingEntry.linkedCashEntryId))
     } else {
       setPartyId(fixedPartyId ?? parties[0]?.id ?? '')
       setType(defaultType)
       setAmountRupees('')
       setDateKey(getTodayISTDateKey())
-      setDescription('')
-      setAttachmentNote('')
-      setSyncToCashBook(false)
+      setDescription(noteOptions[0]?.label ?? '')
     }
   }, [open, editingEntry, fixedPartyId, defaultType])
 
@@ -74,7 +79,56 @@ export function KhataEntryFormModal({
     }
   }, [open, editingEntry, partyId, parties, fixedPartyId])
 
+  useEffect(() => {
+    if (open && !editingEntry && !description && noteOptions[0]) {
+      setDescription(noteOptions[0].label)
+    }
+  }, [open, editingEntry, description, noteOptions])
+
   const isPending = createEntry.isPending || updateEntry.isPending
+  const isOptionBusy =
+    createOption.isPending || updateOption.isPending || deleteOption.isPending
+
+  const handleSaveOption = async () => {
+    const trimmed = optionDraft.trim()
+    if (!trimmed) {
+      setError('Please enter an option name')
+      return
+    }
+    setError(null)
+    try {
+      if (optionMode === 'add') {
+        const created = await createOption.mutateAsync({ label: trimmed })
+        setDescription(created.label)
+        toast.success(`Added "${created.label}"`)
+      } else if (optionMode === 'edit' && selectedOptionObj) {
+        const updated = await updateOption.mutateAsync({
+          id: selectedOptionObj.id,
+          label: trimmed,
+        })
+        setDescription(updated.label)
+        toast.success(`Renamed to "${updated.label}"`)
+      }
+      setOptionMode('idle')
+      setOptionDraft('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save option')
+    }
+  }
+
+  const handleDeleteOption = async () => {
+    if (!selectedOptionObj) return
+    setError(null)
+    try {
+      await deleteOption.mutateAsync({ id: selectedOptionObj.id })
+      toast.success(`Deleted "${selectedOptionObj.label}"`)
+      const remaining = noteOptions.filter((o) => o.id !== selectedOptionObj.id)
+      setDescription(remaining[0]?.label ?? '')
+      setOptionMode('idle')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete option')
+    }
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -83,9 +137,21 @@ export function KhataEntryFormModal({
       setError('Please select a party first')
       return
     }
-    const paise = tryRupeesToPaise(amountRupees)
-    if (paise === null || paise <= 0) {
+    let paise: number
+    try {
+      paise = rupeesToPaise(amountRupees)
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Please enter a valid positive amount',
+      )
+      return
+    }
+    if (paise <= 0) {
       setError('Please enter a valid positive amount')
+      return
+    }
+    if (!description.trim()) {
+      setError('Please select or add a note option')
       return
     }
 
@@ -97,25 +163,21 @@ export function KhataEntryFormModal({
           type,
           amountPaise: paise,
           dateKey,
-          description,
-          attachmentNote,
-          syncToCashBook,
+          description: description.trim(),
+          syncToCashBook: false,
         })
-        toast.success('Khata entry updated')
+        toast.success('Entry updated')
       } else {
         await createEntry.mutateAsync({
           partyId,
           type,
           amountPaise: paise,
           dateKey,
-          description,
-          attachmentNote,
-          syncToCashBook,
+          description: description.trim(),
+          syncToCashBook: false,
         })
         toast.success(
-          type === 'you_gave'
-            ? 'Recorded "You Gave" entry'
-            : 'Recorded "You Got" entry',
+          type === 'you_got' ? 'Cash In recorded' : 'Cash Out recorded',
         )
       }
       onClose()
@@ -124,12 +186,15 @@ export function KhataEntryFormModal({
     }
   }
 
+  // Keep any historical custom label visible if editing an older entry
+  const hasCurrentInOptions = noteOptions.some((o) => o.label === description)
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={editingEntry ? 'Edit Khata Entry' : 'Record Khata Entry'}
-      subtitle="You Gave increases what they owe you. You Got reduces what they owe you."
+      title={editingEntry ? 'Edit Cash Entry' : 'Record Cash In / Out'}
+      subtitle="Cash In (+) adds money received. Cash Out (-) records money paid."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
@@ -141,18 +206,6 @@ export function KhataEntryFormModal({
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => setType('you_gave')}
-            className={`rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
-              type === 'you_gave'
-                ? 'border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
-            }`}
-          >
-            <div className="text-xs font-semibold">You Gave (-)</div>
-            <div className="text-[11px] opacity-80">Money given / credit sale</div>
-          </button>
-          <button
-            type="button"
             onClick={() => setType('you_got')}
             className={`rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
               type === 'you_got'
@@ -160,8 +213,20 @@ export function KhataEntryFormModal({
                 : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
             }`}
           >
-            <div className="text-xs font-semibold">You Got (+)</div>
-            <div className="text-[11px] opacity-80">Payment received / credit taken</div>
+            <div className="text-xs font-semibold">Cash In (+)</div>
+            <div className="text-[11px] opacity-80">Money received</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setType('you_gave')}
+            className={`rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
+              type === 'you_gave'
+                ? 'border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+                : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+            }`}
+          >
+            <div className="text-xs font-semibold">Cash Out (-)</div>
+            <div className="text-[11px] opacity-80">Money paid / given</div>
           </button>
         </div>
 
@@ -185,14 +250,14 @@ export function KhataEntryFormModal({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AmountInputField
             id="khata-amount"
-            label="Amount (INR)"
+            label="Amount (up to 3 decimals)"
             required
             value={amountRupees}
             onChange={(e) => setAmountRupees(e.target.value)}
           />
           <InputField
             id="khata-date"
-            label="Transaction Date"
+            label="Date"
             type="date"
             required
             value={dateKey}
@@ -200,38 +265,107 @@ export function KhataEntryFormModal({
           />
         </div>
 
-        <InputField
-          id="khata-attachment"
-          label="Bill / Reference No. (optional)"
-          placeholder="e.g. INV-104 or receipt ref"
-          value={attachmentNote}
-          onChange={(e) => setAttachmentNote(e.target.value)}
-        />
+        {/* Dropdown with Add / Edit / Delete options */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <FieldLabel label="Note / Description" required htmlFor="khata-note-select" />
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                title="Add new dropdown option"
+                onClick={() => {
+                  setOptionMode('add')
+                  setOptionDraft('')
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-[#5537EE] hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <Plus className="h-3 w-3" /> Add
+              </button>
+              <button
+                type="button"
+                title="Edit selected dropdown option"
+                disabled={!selectedOptionObj}
+                onClick={() => {
+                  if (!selectedOptionObj) return
+                  setOptionMode('edit')
+                  setOptionDraft(selectedOptionObj.label)
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <Edit2 className="h-3 w-3" /> Edit
+              </button>
+              <button
+                type="button"
+                title="Delete selected dropdown option"
+                disabled={!selectedOptionObj || isOptionBusy}
+                onClick={handleDeleteOption}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-rose-950/40 cursor-pointer"
+              >
+                <Trash2 className="h-3 w-3" /> Delete
+              </button>
+            </div>
+          </div>
 
-        <TextareaField
-          id="khata-desc"
-          label="Description / Notes"
-          placeholder="Item details or settlement remarks"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
+          <SelectField
+            id="khata-note-select"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          >
+            {noteOptions.length === 0 && !description && (
+              <option value="">No options yet — click + Add</option>
+            )}
+            {!hasCurrentInOptions && description && (
+              <option value={description}>{description}</option>
+            )}
+            {noteOptions.map((opt) => (
+              <option key={opt.id} value={opt.label}>
+                {opt.label}
+              </option>
+            ))}
+          </SelectField>
 
-        <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={syncToCashBook}
-            onChange={(e) => setSyncToCashBook(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#5537EE] focus:ring-[#5537EE]"
-          />
-          <span>
-            <strong className="block font-medium text-slate-800 dark:text-slate-200">
-              Also update CashBook ({type === 'you_got' ? 'Cash In' : 'Cash Out'})
-            </strong>
-            <span className="text-slate-500 dark:text-slate-400">
-              Linked safely so consolidated reports never double-count this transaction.
-            </span>
-          </span>
-        </label>
+          {optionMode !== 'idle' && (
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
+              <input
+                type="text"
+                value={optionDraft}
+                onChange={(e) => setOptionDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    void handleSaveOption()
+                  }
+                }}
+                placeholder={
+                  optionMode === 'add'
+                    ? 'New option name...'
+                    : 'Rename selected option...'
+                }
+                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+              <button
+                type="button"
+                disabled={isOptionBusy}
+                onClick={handleSaveOption}
+                className="inline-flex items-center gap-1 rounded-md bg-[#5537EE] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#4628D8] disabled:opacity-50 cursor-pointer"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOptionMode('idle')
+                  setOptionDraft('')
+                }}
+                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 cursor-pointer"
+                aria-label="Cancel option edit"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
 
         <div className="flex justify-end gap-2.5 pt-2">
           <Button variant="outline" onClick={onClose} disabled={isPending}>

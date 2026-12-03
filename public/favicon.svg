@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="kf-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5537EE" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#kf-bg)" />
+  <path
+    d="M16 19C16 16.7909 17.7909 15 20 15H30.5C31.3284 15 32 15.6716 32 16.5V47.5C32 48.3284 31.3284 49 30.5 49H20C17.7909 49 16 47.2091 16 45V19Z"
+    fill="white"
+    fill-opacity="0.95"
+  />
+  <path
+    d="M48 19C48 16.7909 46.2091 15 44 15H33.5C32.6716 15 32 15.6716 32 16.5V47.5C32 48.3284 32.6716 49 33.5 49H44C46.2091 49 48 47.2091 48 45V19Z"
+    fill="white"
+    fill-opacity="0.8"
+  />
+  <path
+    d="M21 24H27.5M21 30H27.5M21 36H26"
+    stroke="#5537EE"
+    stroke-width="2.5"
+    stroke-linecap="round"
+  />
+  <path
+    d="M36.5 24H43M36.5 30H43"
+    stroke="#5537EE"
+    stroke-width="2.5"
+    stroke-linecap="round"
+  />
+  <circle cx="43.5" cy="40.5" r="7.5" fill="#10B981" stroke="#FFFFFF" stroke-width="2" />
+  <path
+    d="M40.5 40.5L42.5 42.5L46.5 38.5"
+    stroke="white"
+    stroke-width="2.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

@@ -27,7 +27,7 @@ import {
 import { downloadCsvFile } from '@/client/utils/download'
 import type { IncomeEntryDTO } from '@/shared/types/finance'
 import { formatDisplayDate, getTodayISTDateKey } from '@/shared/utils/date'
-import { formatINR } from '@/shared/utils/money'
+import { formatINR, paiseToRupeesString } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/income')({
   component: IncomePage,
@@ -78,7 +78,7 @@ function IncomePage() {
         item.dateKey,
         item.categoryName,
         item.description,
-        (item.amountPaise / 100).toFixed(2),
+        paiseToRupeesString(item.amountPaise),
         item.linkedCashEntryId ? 'Yes' : 'No',
       ]),
     )

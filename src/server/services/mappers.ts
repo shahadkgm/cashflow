@@ -64,7 +64,6 @@ export function toKhataEntryDTO(
     amountPaise: doc.amountPaise,
     dateKey: doc.dateKey,
     description: doc.description,
-    attachmentNote: doc.attachmentNote,
     linkedCashEntryId: doc.linkedCashEntryId
       ? doc.linkedCashEntryId.toHexString()
       : null,

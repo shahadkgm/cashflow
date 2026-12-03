@@ -9,15 +9,16 @@ import { reminderRepository } from '../repositories/reminderRepository'
 import { toPartyDTO } from './mappers'
 
 /**
- * Pure balance calculation:
- * Positive net balance = party owes owner (Receivable).
- * Negative net balance = owner owes party (Payable).
+ * Pure Tally-style cash balance calculation:
+ * Balance = Cash In - Cash Out (including opening balance direction).
+ * Positive net balance = Cash In exceeds Cash Out (Advance / Surplus).
+ * Negative net balance = Cash Out exceeds Cash In (Due / Receivable).
  */
 export function computePartySignedOpeningPaise(
   openingBalancePaise: number,
   openingBalanceDirection: KhataEntryType,
 ): number {
-  return openingBalanceDirection === 'you_gave'
+  return openingBalanceDirection === 'you_got'
     ? openingBalancePaise
     : -openingBalancePaise
 }
@@ -32,17 +33,19 @@ export function computePartyNetBalancePaise(params: {
     params.openingBalancePaise,
     params.openingBalanceDirection,
   )
-  return signedOpening + params.totalYouGavePaise - params.totalYouGotPaise
+  return signedOpening + params.totalYouGotPaise - params.totalYouGavePaise
 }
 
 export function buildPartySummary(
   doc: PartyDoc,
   agg?: PartyLedgerAggregate,
+  options?: { includeOpeningBalance?: boolean },
 ): PartySummaryDTO {
+  const includeOpeningBalance = options?.includeOpeningBalance ?? true
   const totalYouGavePaise = agg?.totalYouGavePaise ?? 0
   const totalYouGotPaise = agg?.totalYouGotPaise ?? 0
   const netBalancePaise = computePartyNetBalancePaise({
-    openingBalancePaise: doc.openingBalancePaise,
+    openingBalancePaise: includeOpeningBalance ? doc.openingBalancePaise : 0,
     openingBalanceDirection: doc.openingBalanceDirection,
     totalYouGavePaise,
     totalYouGotPaise,
@@ -59,6 +62,9 @@ export function buildPartySummary(
 
 export interface PartyPortfolioSummary {
   parties: PartySummaryDTO[]
+  totalCashInPaise: number
+  totalCashOutPaise: number
+  netCashBalancePaise: number
   totalReceivablePaise: number
   totalPayablePaise: number
   customerReceivablePaise: number
@@ -72,15 +78,23 @@ export const partyService = {
       search?: string
       type?: 'all' | PartyType
       includeArchived?: boolean
+      startDateKey?: string
+      endDateKey?: string
     },
   ): Promise<PartyPortfolioSummary> {
+    const hasDateFilter = Boolean(filters?.startDateKey || filters?.endDateKey)
     const [partyDocs, aggregateMap] = await Promise.all([
       partyRepository.listByOwner(ownerId, filters),
-      khataRepository.aggregateByPartyForOwner(ownerId),
+      khataRepository.aggregateByPartyForOwner(ownerId, {
+        startDateKey: filters?.startDateKey,
+        endDateKey: filters?.endDateKey,
+      }),
     ])
 
     const parties = partyDocs.map((doc) =>
-      buildPartySummary(doc, aggregateMap.get(doc._id.toHexString())),
+      buildPartySummary(doc, aggregateMap.get(doc._id.toHexString()), {
+        includeOpeningBalance: !hasDateFilter,
+      }),
     )
 
     // Totals across active (non-archived) parties for accurate balance sheet figures
@@ -88,28 +102,47 @@ export const partyService = {
       ? parties.filter((p) => !p.isArchived)
       : parties
 
+    let totalCashInPaise = 0
+    let totalCashOutPaise = 0
     let totalReceivablePaise = 0
     let totalPayablePaise = 0
     let customerReceivablePaise = 0
     let supplierPayablePaise = 0
 
     for (const party of activeParties) {
-      if (party.netBalancePaise > 0) {
-        totalReceivablePaise += party.netBalancePaise
+      totalCashInPaise +=
+        party.totalYouGotPaise +
+        (!hasDateFilter && party.openingBalanceDirection === 'you_got'
+          ? party.openingBalancePaise
+          : 0)
+      totalCashOutPaise +=
+        party.totalYouGavePaise +
+        (!hasDateFilter && party.openingBalanceDirection === 'you_gave'
+          ? party.openingBalancePaise
+          : 0)
+
+      // In Tally (Cash In - Cash Out): negative = Cash Out > Cash In (Receivable), positive = Cash In > Cash Out (Payable/Advance)
+      if (party.netBalancePaise < 0) {
+        const receivable = Math.abs(party.netBalancePaise)
+        totalReceivablePaise += receivable
         if (party.type === 'customer') {
-          customerReceivablePaise += party.netBalancePaise
+          customerReceivablePaise += receivable
         }
-      } else if (party.netBalancePaise < 0) {
-        const payable = Math.abs(party.netBalancePaise)
-        totalPayablePaise += payable
+      } else if (party.netBalancePaise > 0) {
+        totalPayablePaise += party.netBalancePaise
         if (party.type === 'supplier') {
-          supplierPayablePaise += payable
+          supplierPayablePaise += party.netBalancePaise
         }
       }
     }
 
+    const netCashBalancePaise = totalCashInPaise - totalCashOutPaise
+
     return {
       parties,
+      totalCashInPaise,
+      totalCashOutPaise,
+      netCashBalancePaise,
       totalReceivablePaise,
       totalPayablePaise,
       customerReceivablePaise,

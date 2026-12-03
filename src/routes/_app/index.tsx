@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -46,6 +46,9 @@ import { formatDisplayDate } from '@/shared/utils/date'
 import { formatINR } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/')({
+  beforeLoad: () => {
+    throw redirect({ to: '/khata' })
+  },
   component: DashboardPage,
 })
 

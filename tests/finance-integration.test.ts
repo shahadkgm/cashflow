@@ -11,6 +11,7 @@ import { cashService } from '@/server/services/cashService'
 import { dashboardService } from '@/server/services/dashboardService'
 import { incomeExpenseService } from '@/server/services/incomeExpenseService'
 import { khataService } from '@/server/services/khataService'
+import { noteOptionService } from '@/server/services/noteOptionService'
 import { partyService } from '@/server/services/partyService'
 import { reportService } from '@/server/services/reportService'
 import { transactionService } from '@/server/services/transactionService'
@@ -153,7 +154,6 @@ describe('Financial Domain & MongoDB Integration', () => {
       amountPaise: 250000,
       dateKey: '2026-11-28',
       description: 'Credit invoice #1',
-      attachmentNote: 'INV-1',
       syncToCashBook: false,
     })
 
@@ -164,33 +164,44 @@ describe('Financial Domain & MongoDB Integration', () => {
       amountPaise: 120000,
       dateKey: '2026-11-29',
       description: 'Part settlement',
-      attachmentNote: '',
       syncToCashBook: true,
     })
     expect(gotEntry.linkedCashEntryId).not.toBeNull()
 
-    // Check customer net balance: 1000 + 2500 - 1200 = ₹2,300.00 (230000 paise)
+    // Check customer Tally Cash In - Cash Out balance: -100000 - 250000 + 120000 = -230000
+    // And supplier net balance: +50000
     const portfolio = await partyService.getAllActivePartySummaries(ownerId)
+    expect(portfolio.totalCashInPaise).toBe(50000 + 120000)
+    expect(portfolio.totalCashOutPaise).toBe(100000 + 250000)
+    expect(portfolio.netCashBalancePaise).toBe(-180000)
     expect(portfolio.totalReceivablePaise).toBe(230000)
     expect(portfolio.totalPayablePaise).toBe(50000)
     expect(portfolio.customerReceivablePaise).toBe(230000)
     expect(portfolio.supplierPayablePaise).toBe(50000)
 
-    // Edit gaveEntry to ₹3,000.00 and verify balance updates
+    // Edit gaveEntry to 300000 and verify balance updates (-100000 - 300000 + 120000 = -280000)
     await khataService.updateEntry(ownerId, new ObjectId(gaveEntry.id), {
       partyId: new ObjectId(customer.id),
       type: 'you_gave',
       amountPaise: 300000,
       dateKey: '2026-11-28',
       description: 'Credit invoice #1 updated',
-      attachmentNote: 'INV-1',
       syncToCashBook: false,
     })
 
     const ledgerAfterEdit = await khataService.getPartyLedger(ownerId, {
       partyId: new ObjectId(customer.id),
     })
-    expect(ledgerAfterEdit.party.netBalancePaise).toBe(280000) // 1000 + 3000 - 1200
+    expect(ledgerAfterEdit.party.netBalancePaise).toBe(-280000) // Cash In (120000) - Cash Out (100000 + 300000)
+
+    // Verify date-range filtering on partyService.listPartiesWithBalances
+    const filteredPortfolio = await partyService.listPartiesWithBalances(ownerId, {
+      startDateKey: '2026-11-29',
+      endDateKey: '2026-11-29',
+    })
+    expect(filteredPortfolio.totalCashInPaise).toBe(120000)
+    expect(filteredPortfolio.totalCashOutPaise).toBe(0)
+    expect(filteredPortfolio.netCashBalancePaise).toBe(120000)
 
     // Add standalone CashBook entries on 2026-12-01 + Income & Expense synced to CashBook
     await cashService.createEntry(ownerId, {
@@ -286,5 +297,25 @@ describe('Financial Domain & MongoDB Integration', () => {
     expect(largeCash.amountPaise).toBe(500_000_000)
     // Suppress unused variable warning for supplier
     expect(supplier.type).toBe('supplier')
+  })
+
+  it('supports CRUD operations on note dropdown options per owner', async () => {
+    const ownerId = new ObjectId()
+    const initial = await noteOptionService.listOptions(ownerId)
+    expect(initial.length).toBeGreaterThan(0)
+
+    const added = await noteOptionService.createOption(ownerId, 'Belt')
+    expect(added.label).toBe('Belt')
+
+    const updated = await noteOptionService.updateOption(
+      ownerId,
+      new ObjectId(added.id),
+      'Belt Wholesale',
+    )
+    expect(updated.label).toBe('Belt Wholesale')
+
+    await noteOptionService.deleteOption(ownerId, new ObjectId(added.id))
+    const afterDelete = await noteOptionService.listOptions(ownerId)
+    expect(afterDelete.some((o) => o.id === added.id)).toBe(false)
   })
 })

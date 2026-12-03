@@ -119,7 +119,7 @@ async function seedDemoData(): Promise<void> {
     email: 'aarav.elec@example.com',
     address: 'Andheri West, Mumbai',
     type: 'customer',
-    openingBalancePaise: 1250000, // ₹12,500 receivable
+    openingBalancePaise: 12500000, // ₹12,500 receivable
     openingBalanceDirection: 'you_gave',
     notes: 'Regular B2B hardware buyer (15-day credit)',
   })
@@ -130,7 +130,7 @@ async function seedDemoData(): Promise<void> {
     email: 'priya.studio@example.com',
     address: 'Indiranagar, Bengaluru',
     type: 'customer',
-    openingBalancePaise: 500000, // ₹5,000
+    openingBalancePaise: 5000000, // ₹5,000
     openingBalanceDirection: 'you_gave',
     notes: 'Monthly retainer + supplies',
   })
@@ -163,7 +163,7 @@ async function seedDemoData(): Promise<void> {
     email: 'billing@vikramlogistics.in',
     address: 'Peenya, Bengaluru',
     type: 'customer',
-    openingBalancePaise: 200000, // ₹2,000
+    openingBalancePaise: 2000000, // ₹2,000
     openingBalanceDirection: 'you_gave',
     notes: 'Settled account sample',
   })
@@ -186,7 +186,7 @@ async function seedDemoData(): Promise<void> {
     email: 'accounts@metrowholesale.in',
     address: 'Crawford Market, Mumbai',
     type: 'supplier',
-    openingBalancePaise: 850000, // ₹8,500 payable
+    openingBalancePaise: 8500000, // ₹8,500 payable
     openingBalanceDirection: 'you_got',
     notes: 'Primary stock supplier',
   })
@@ -197,7 +197,7 @@ async function seedDemoData(): Promise<void> {
     email: 'orders@shaktipack.in',
     address: 'Okhla Phase II, New Delhi',
     type: 'supplier',
-    openingBalancePaise: 320000, // ₹3,200 payable
+    openingBalancePaise: 3200000, // ₹3,200 payable
     openingBalanceDirection: 'you_got',
     notes: 'Boxes and shipping rolls',
   })
@@ -217,76 +217,68 @@ async function seedDemoData(): Promise<void> {
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(aarav.id),
     type: 'you_gave',
-    amountPaise: 1850000, // ₹18,500
+    amountPaise: 18500000, // ₹18,500
     dateKey: d(-14),
     description: 'Credit supply — Invoice #INV-2041',
-    attachmentNote: 'INV-2041',
     syncToCashBook: false,
   })
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(aarav.id),
     type: 'you_got',
-    amountPaise: 1000000, // ₹10,000 received into CashBook
+    amountPaise: 10000000, // ₹10,000 received into CashBook
     dateKey: d(-6),
     description: 'NEFT partial settlement from Aarav',
-    attachmentNote: 'UTR-994812',
     syncToCashBook: true,
   })
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(aarav.id),
     type: 'you_gave',
-    amountPaise: 640000, // ₹6,400
+    amountPaise: 6400000, // ₹6,400
     dateKey: d(-2),
     description: 'Additional accessories batch',
-    attachmentNote: 'INV-2055',
     syncToCashBook: false,
   })
 
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(priya.id),
     type: 'you_gave',
-    amountPaise: 950000, // ₹9,500
+    amountPaise: 9500000, // ₹9,500
     dateKey: d(-10),
     description: 'Display lighting & fittings credit',
-    attachmentNote: 'INV-2044',
     syncToCashBook: false,
   })
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(priya.id),
     type: 'you_got',
-    amountPaise: 450000, // ₹4,500
+    amountPaise: 4500000, // ₹4,500
     dateKey: d(-1),
     description: 'GPay installment received',
-    attachmentNote: 'UPI-55210',
     syncToCashBook: true,
   })
 
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(rohan.id),
     type: 'you_gave',
-    amountPaise: 720000, // ₹7,200
+    amountPaise: 7200000, // ₹7,200
     dateKey: d(-5),
     description: 'POS counter items supplied on credit',
-    attachmentNote: 'INV-2050',
     syncToCashBook: false,
   })
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(rohan.id),
     type: 'you_got',
-    amountPaise: 220000, // ₹2,200 today!
+    amountPaise: 2200000, // ₹2,200 today!
     dateKey: today,
     description: 'Cash collection from Rohan Kirana',
-    attachmentNote: 'REC-881',
     syncToCashBook: true,
   })
 
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(sneha.id),
     type: 'you_gave',
-    amountPaise: 1500000, // ₹15,000
+    amountPaise: 15000000, // ₹15,000
     dateKey: d(-4),
     description: 'Consulting milestone #2 billed',
-    attachmentNote: 'INV-2052',
     syncToCashBook: false,
   })
 
@@ -294,10 +286,9 @@ async function seedDemoData(): Promise<void> {
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(vikram.id),
     type: 'you_got',
-    amountPaise: 200000, // settles ₹2,000 opening balance
+    amountPaise: 2000000, // settles ₹2,000 opening balance
     dateKey: d(-8),
     description: 'Full settlement received',
-    attachmentNote: 'UPI-11209',
     syncToCashBook: true,
   })
 
@@ -305,55 +296,50 @@ async function seedDemoData(): Promise<void> {
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(metroWholesale.id),
     type: 'you_got',
-    amountPaise: 1450000, // ₹14,500 stock purchased on credit
+    amountPaise: 14500000, // ₹14,500 stock purchased on credit
     dateKey: d(-12),
     description: 'Bulk inventory purchase Bill #MW-884',
-    attachmentNote: 'MW-884',
     syncToCashBook: false,
   })
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(metroWholesale.id),
     type: 'you_gave',
-    amountPaise: 900000, // ₹9,000 paid to supplier via CashBook
+    amountPaise: 9000000, // ₹9,000 paid to supplier via CashBook
     dateKey: d(-3),
     description: 'NEFT payment to Metro Wholesale',
-    attachmentNote: 'NEFT-33102',
     syncToCashBook: true,
   })
 
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(shaktiPaper.id),
     type: 'you_got',
-    amountPaise: 480000, // ₹4,800 credit purchase
+    amountPaise: 4800000, // ₹4,800 credit purchase
     dateKey: d(-7),
     description: 'Corrugated cartons & tape roll batch',
-    attachmentNote: 'SP-410',
     syncToCashBook: false,
   })
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(shaktiPaper.id),
     type: 'you_gave',
-    amountPaise: 150000, // ₹1,500 paid today
+    amountPaise: 1500000, // ₹1,500 paid today
     dateKey: today,
     description: 'Part payment to Shakti Packaging',
-    attachmentNote: 'UPI-77891',
     syncToCashBook: true,
   })
 
   await khataService.createEntry(ownerId, {
     partyId: new ObjectId(cloudInfra.id),
     type: 'you_got',
-    amountPaise: 650000, // ₹6,500 payable
+    amountPaise: 6500000, // ₹6,500 payable
     dateKey: d(-2),
     description: 'Annual router & UPS servicing bill',
-    attachmentNote: 'APX-119',
     syncToCashBook: false,
   })
 
   // 4. Opening / Standalone CashBook Entries (so cash balance starts strong and spans dates)
   await cashService.createEntry(ownerId, {
     type: 'cash_in',
-    amountPaise: 5000000, // ₹50,000 opening working capital
+    amountPaise: 50000000, // ₹50,000 opening working capital
     dateKey: monthOffsetDateKey(today, 2, 1),
     categoryId: null,
     categoryName: 'Owner Capital',
@@ -363,7 +349,7 @@ async function seedDemoData(): Promise<void> {
   })
   await cashService.createEntry(ownerId, {
     type: 'cash_in',
-    amountPaise: 1200000, // ₹12,000 cash deposit
+    amountPaise: 12000000, // ₹12,000 cash deposit
     dateKey: d(-1),
     categoryId: null,
     categoryName: 'Bank Deposit',
@@ -373,7 +359,7 @@ async function seedDemoData(): Promise<void> {
   })
   await cashService.createEntry(ownerId, {
     type: 'cash_out',
-    amountPaise: 250000, // ₹2,500 withdrawal yesterday
+    amountPaise: 2500000, // ₹2,500 withdrawal yesterday
     dateKey: d(-1),
     categoryId: null,
     categoryName: 'Petty Cash',
@@ -383,7 +369,7 @@ async function seedDemoData(): Promise<void> {
   })
   await cashService.createEntry(ownerId, {
     type: 'cash_in',
-    amountPaise: 380000, // ₹3,800 today cash sales
+    amountPaise: 3800000, // ₹3,800 today cash sales
     dateKey: today,
     categoryId: null,
     categoryName: 'Sales',
@@ -402,77 +388,77 @@ async function seedDemoData(): Promise<void> {
   }> = [
     // Previous months for rich Monthly & Yearly charts
     {
-      amountPaise: 8500000,
+      amountPaise: 85000000,
       dateKey: monthOffsetDateKey(today, 5, 5),
       categoryName: 'Salary',
       description: 'Monthly salary credit',
       syncToCashBook: true,
     },
     {
-      amountPaise: 2400000,
+      amountPaise: 24000000,
       dateKey: monthOffsetDateKey(today, 5, 18),
       categoryName: 'Freelance',
       description: 'Web architecture sprint',
       syncToCashBook: true,
     },
     {
-      amountPaise: 8500000,
+      amountPaise: 85000000,
       dateKey: monthOffsetDateKey(today, 4, 5),
       categoryName: 'Salary',
       description: 'Monthly salary credit',
       syncToCashBook: true,
     },
     {
-      amountPaise: 3100000,
+      amountPaise: 31000000,
       dateKey: monthOffsetDateKey(today, 4, 21),
       categoryName: 'Business Revenue',
       description: 'Retail hardware margin',
       syncToCashBook: true,
     },
     {
-      amountPaise: 8500000,
+      amountPaise: 85000000,
       dateKey: monthOffsetDateKey(today, 3, 5),
       categoryName: 'Salary',
       description: 'Monthly salary credit',
       syncToCashBook: true,
     },
     {
-      amountPaise: 1800000,
+      amountPaise: 18000000,
       dateKey: monthOffsetDateKey(today, 3, 14),
       categoryName: 'Rental Income',
       description: 'Flat rent received',
       syncToCashBook: true,
     },
     {
-      amountPaise: 8800000,
+      amountPaise: 88000000,
       dateKey: monthOffsetDateKey(today, 2, 5),
       categoryName: 'Salary',
       description: 'Monthly salary credit',
       syncToCashBook: true,
     },
     {
-      amountPaise: 2750000,
+      amountPaise: 27500000,
       dateKey: monthOffsetDateKey(today, 2, 19),
       categoryName: 'Consulting',
       description: 'Advisory retainer',
       syncToCashBook: true,
     },
     {
-      amountPaise: 8800000,
+      amountPaise: 88000000,
       dateKey: monthOffsetDateKey(today, 1, 5),
       categoryName: 'Salary',
       description: 'Last month salary',
       syncToCashBook: true,
     },
     {
-      amountPaise: 1800000,
+      amountPaise: 18000000,
       dateKey: monthOffsetDateKey(today, 1, 10),
       categoryName: 'Rental Income',
       description: 'Last month rental income',
       syncToCashBook: true,
     },
     {
-      amountPaise: 940000,
+      amountPaise: 9400000,
       dateKey: monthOffsetDateKey(today, 1, 22),
       categoryName: 'Interest & Dividends',
       description: 'Quarterly FD interest & equity dividend',
@@ -480,28 +466,28 @@ async function seedDemoData(): Promise<void> {
     },
     // Current month & today
     {
-      amountPaise: 9200000, // ₹92,000
+      amountPaise: 92000000, // ₹92,000
       dateKey: monthOffsetDateKey(today, 0, 1),
       categoryName: 'Salary',
       description: 'Current month salary credit',
       syncToCashBook: true,
     },
     {
-      amountPaise: 1800000, // ₹18,000
+      amountPaise: 18000000, // ₹18,000
       dateKey: monthOffsetDateKey(today, 0, 2),
       categoryName: 'Rental Income',
       description: 'Tenant monthly rent transfer',
       syncToCashBook: true,
     },
     {
-      amountPaise: 1450000, // ₹14,500 today!
+      amountPaise: 14500000, // ₹14,500 today!
       dateKey: today,
       categoryName: 'Consulting',
       description: 'Product audit milestone fee',
       syncToCashBook: true,
     },
     {
-      amountPaise: 125000, // ₹1,250 today!
+      amountPaise: 1250000, // ₹1,250 today!
       dateKey: today,
       categoryName: 'Refund / Cashback',
       description: 'Credit card statement cashback',
@@ -528,7 +514,7 @@ async function seedDemoData(): Promise<void> {
   }> = [
     // Prior months
     {
-      amountPaise: 2200000,
+      amountPaise: 22000000,
       dateKey: monthOffsetDateKey(today, 5, 4),
       categoryName: 'Rent',
       description: 'Apartment monthly rent',
@@ -537,7 +523,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 1420000,
+      amountPaise: 14200000,
       dateKey: monthOffsetDateKey(today, 5, 16),
       categoryName: 'Food',
       description: 'Dining & meal orders',
@@ -546,7 +532,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 2200000,
+      amountPaise: 22000000,
       dateKey: monthOffsetDateKey(today, 4, 4),
       categoryName: 'Rent',
       description: 'Apartment monthly rent',
@@ -555,7 +541,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 1850000,
+      amountPaise: 18500000,
       dateKey: monthOffsetDateKey(today, 4, 15),
       categoryName: 'Travel',
       description: 'Flight & hotel booking',
@@ -564,7 +550,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 2200000,
+      amountPaise: 22000000,
       dateKey: monthOffsetDateKey(today, 3, 4),
       categoryName: 'Rent',
       description: 'Apartment monthly rent',
@@ -573,7 +559,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 1180000,
+      amountPaise: 11800000,
       dateKey: monthOffsetDateKey(today, 3, 19),
       categoryName: 'Shopping',
       description: 'Home appliances & clothing',
@@ -582,7 +568,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 2200000,
+      amountPaise: 22000000,
       dateKey: monthOffsetDateKey(today, 2, 4),
       categoryName: 'Rent',
       description: 'Apartment monthly rent',
@@ -591,7 +577,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 960000,
+      amountPaise: 9600000,
       dateKey: monthOffsetDateKey(today, 2, 12),
       categoryName: 'Bills',
       description: 'Electricity, fiber internet & mobile',
@@ -600,7 +586,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 2200000,
+      amountPaise: 22000000,
       dateKey: monthOffsetDateKey(today, 1, 4),
       categoryName: 'Rent',
       description: 'Last month apartment rent',
@@ -609,7 +595,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 840000,
+      amountPaise: 8400000,
       dateKey: monthOffsetDateKey(today, 1, 11),
       categoryName: 'Groceries',
       description: 'Monthly supermarket & produce',
@@ -618,7 +604,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 620000,
+      amountPaise: 6200000,
       dateKey: monthOffsetDateKey(today, 1, 18),
       categoryName: 'Medical',
       description: 'Dental checkup & pharmacy',
@@ -627,7 +613,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 510000,
+      amountPaise: 5100000,
       dateKey: monthOffsetDateKey(today, 1, 25),
       categoryName: 'Fuel & EV',
       description: 'Petrol & highway tolls',
@@ -637,7 +623,7 @@ async function seedDemoData(): Promise<void> {
     },
     // Current month & today
     {
-      amountPaise: 2200000, // ₹22,000
+      amountPaise: 22000000, // ₹22,000
       dateKey: monthOffsetDateKey(today, 0, 1),
       categoryName: 'Rent',
       description: 'Home rent — December',
@@ -646,7 +632,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 465000, // ₹4,650
+      amountPaise: 4650000, // ₹4,650
       dateKey: monthOffsetDateKey(today, 0, 1),
       categoryName: 'Bills',
       description: 'Electricity + Airtel Fiber broadband',
@@ -655,7 +641,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 199900, // ₹1,999
+      amountPaise: 1999000, // ₹1,999
       dateKey: d(-1),
       categoryName: 'Subscriptions',
       description: 'Cloud storage & workspace suite',
@@ -664,7 +650,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 345000, // ₹3,450
+      amountPaise: 3450000, // ₹3,450
       dateKey: d(-1),
       categoryName: 'Groceries',
       description: 'Weekly BigBasket groceries',
@@ -673,7 +659,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 280000, // ₹2,800
+      amountPaise: 2800000, // ₹2,800
       dateKey: today,
       categoryName: 'Food',
       description: 'Team lunch & coffee',
@@ -682,7 +668,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 165000, // ₹1,650
+      amountPaise: 1650000, // ₹1,650
       dateKey: today,
       categoryName: 'Fuel & EV',
       description: 'Fuel refill',
@@ -691,7 +677,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 450000, // ₹4,500
+      amountPaise: 4500000, // ₹4,500
       dateKey: today,
       categoryName: 'Business',
       description: 'Packaging supplies & courier dispatch',
@@ -700,7 +686,7 @@ async function seedDemoData(): Promise<void> {
       syncToCashBook: true,
     },
     {
-      amountPaise: 120000, // ₹1,200
+      amountPaise: 1200000, // ₹1,200
       dateKey: today,
       categoryName: 'Entertainment',
       description: 'Movie tickets & snacks',
@@ -720,7 +706,7 @@ async function seedDemoData(): Promise<void> {
   // 7. Payment Reminders (Overdue, Due Soon, Pending, Paid)
   await reminderService.createReminder(ownerId, {
     partyId: new ObjectId(aarav.id),
-    amountPaise: 1500000,
+    amountPaise: 15000000,
     dueDateKey: d(-2), // Overdue
     direction: 'receivable',
     notes: 'Follow up on INV-2041 balance',
@@ -728,7 +714,7 @@ async function seedDemoData(): Promise<void> {
 
   await reminderService.createReminder(ownerId, {
     partyId: new ObjectId(priya.id),
-    amountPaise: 500000,
+    amountPaise: 5000000,
     dueDateKey: d(2), // Due soon
     direction: 'receivable',
     notes: 'Monthly lighting installment',
@@ -736,7 +722,7 @@ async function seedDemoData(): Promise<void> {
 
   await reminderService.createReminder(ownerId, {
     partyId: new ObjectId(metroWholesale.id),
-    amountPaise: 1400000,
+    amountPaise: 14000000,
     dueDateKey: d(1), // Due soon
     direction: 'payable',
     notes: 'Clear Bill #MW-884 remaining balance',
@@ -744,7 +730,7 @@ async function seedDemoData(): Promise<void> {
 
   await reminderService.createReminder(ownerId, {
     partyId: new ObjectId(sneha.id),
-    amountPaise: 1500000,
+    amountPaise: 15000000,
     dueDateKey: d(9), // Pending
     direction: 'receivable',
     notes: 'Consulting milestone #2 due next week',
@@ -752,7 +738,7 @@ async function seedDemoData(): Promise<void> {
 
   const paidReminder = await reminderService.createReminder(ownerId, {
     partyId: new ObjectId(vikram.id),
-    amountPaise: 200000,
+    amountPaise: 2000000,
     dueDateKey: d(-8),
     direction: 'receivable',
     notes: 'Settled via UPI',

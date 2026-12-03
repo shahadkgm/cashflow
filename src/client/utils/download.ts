@@ -114,9 +114,7 @@ export function downloadPartyLedgerPdf(params: {
     else filteredPaidPaise += entry.amountPaise
 
     const dateText = `${formatPdfDate(entry.dateKey)}\n${formatTimeIST(entry.createdAt)}`
-    const noteText =
-      [entry.description, entry.attachmentNote].filter(Boolean).join(' • ') ||
-      '—'
+    const noteText = entry.description || '—'
 
     return [
       String(index + 1),
@@ -130,7 +128,7 @@ export function downloadPartyLedgerPdf(params: {
   autoTable(doc, {
     startY,
     theme: 'grid',
-    head: [['', 'Date', 'Notes', 'Received', 'Paid']],
+    head: [['', 'Date', 'Notes', 'Cash In', 'Cash Out']],
     body:
       bodyRows.length > 0
         ? bodyRows
@@ -178,16 +176,16 @@ export function downloadPartyLedgerPdf(params: {
   const afterTableY = getFinalY(doc, startY + 20) + 6
 
   const openingSigned =
-    party.openingBalanceDirection === 'you_gave'
+    party.openingBalanceDirection === 'you_got'
       ? party.openingBalancePaise
       : -party.openingBalancePaise
-  const periodNet = filteredPaidPaise - filteredReceivedPaise
+  const periodNet = filteredReceivedPaise - filteredPaidPaise
   const previousBalancePaise = party.netBalancePaise - periodNet
   const netBalancePaise = party.netBalancePaise
   const balanceSuffix =
-    netBalancePaise < 0
+    netBalancePaise > 0
       ? ' Advance'
-      : netBalancePaise > 0
+      : netBalancePaise < 0
         ? ' Due'
         : ' Settled'
 
@@ -199,18 +197,16 @@ export function downloadPartyLedgerPdf(params: {
     margin: { left: marginX, right: marginX },
     theme: 'grid',
     body: [
-      ['Total Received', formatIndianNumberPlain(filteredReceivedPaise)],
-      ['Total Paid', formatIndianNumberPlain(filteredPaidPaise)],
+      ['Total Cash In', formatIndianNumberPlain(filteredReceivedPaise)],
+      ['Total Cash Out', formatIndianNumberPlain(filteredPaidPaise)],
       [
-        'Period Net',
-        `${formatIndianNumberPlain(Math.abs(filteredReceivedPaise - filteredPaidPaise))}${filteredReceivedPaise >= filteredPaidPaise ? ' Advance' : ' Due'}`,
+        'Cash In - Cash Out',
+        formatIndianNumberPlain(periodNet),
       ],
       [
         'Previous Balance',
         formatIndianNumberPlain(
-          startDateKey
-            ? Math.abs(previousBalancePaise)
-            : Math.abs(openingSigned),
+          startDateKey ? previousBalancePaise : openingSigned,
         ),
       ],
       [
@@ -626,17 +622,14 @@ export function downloadFinancialReportPdf(report: ReportsOverviewDTO): void {
     autoTable(doc, {
       startY: partyStartY,
       theme: 'grid',
-      head: [['#', 'Party', 'Type', 'Receivable (Get)', 'Payable (Give)']],
+      head: [['#', 'Party', 'Type', 'Cash In', 'Cash Out', 'Balance']],
       body: report.partyOutstanding.map((p, idx) => [
         String(idx + 1),
         p.name,
         p.type.toUpperCase(),
-        p.netBalancePaise > 0
-          ? formatIndianNumberPlain(p.netBalancePaise)
-          : '',
-        p.netBalancePaise < 0
-          ? formatIndianNumberPlain(Math.abs(p.netBalancePaise))
-          : '',
+        formatIndianNumberPlain(p.totalYouGotPaise),
+        formatIndianNumberPlain(p.totalYouGavePaise),
+        formatIndianNumberPlain(p.netBalancePaise),
       ]),
       styles: {
         font: 'helvetica',
@@ -655,9 +648,10 @@ export function downloadFinancialReportPdf(report: ReportsOverviewDTO): void {
       columnStyles: {
         0: { cellWidth: 12, halign: 'center' },
         1: { cellWidth: 'auto' },
-        2: { cellWidth: 26, halign: 'center' },
-        3: { cellWidth: 34, halign: 'right', fillColor: GREEN_FILL },
-        4: { cellWidth: 34, halign: 'right', fillColor: RED_FILL },
+        2: { cellWidth: 24, halign: 'center' },
+        3: { cellWidth: 28, halign: 'right', fillColor: GREEN_FILL },
+        4: { cellWidth: 28, halign: 'right', fillColor: RED_FILL },
+        5: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
       },
       didParseCell: (data) => {
         if (data.section === 'head' && data.column.index === 3) {

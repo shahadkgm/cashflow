@@ -15,6 +15,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { name: 'theme-color', content: '#5537EE' },
       {
         title: 'KhataFlow — Personal KhataBook & CashBook',
       },
@@ -25,6 +26,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
     ],
     links: [
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+      { rel: 'apple-touch-icon', href: '/favicon.svg' },
       { rel: 'stylesheet', href: appCss },
       {
         rel: 'preconnect',

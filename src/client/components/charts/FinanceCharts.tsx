@@ -316,9 +316,8 @@ export function ReceivableVsPayableChart({
         <div>
           <div className="text-slate-500">Net Khata</div>
           <div
-            className={`mt-0.5 font-semibold tabular-nums ${
-              netPositionPaise >= 0 ? 'text-emerald-600' : 'text-rose-600'
-            }`}
+            className={`mt-0.5 font-semibold tabular-nums ${netPositionPaise >= 0 ? 'text-emerald-600' : 'text-rose-600'
+              }`}
           >
             {formatINR(netPositionPaise, { showSign: true })}
           </div>

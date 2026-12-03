@@ -39,7 +39,7 @@ import {
 } from '@/client/queries/financeQueries'
 import type { KhataEntryDTO, KhataEntryType } from '@/shared/types/finance'
 import { formatDateTimeIST, formatDisplayDate } from '@/shared/utils/date'
-import { formatINR } from '@/shared/utils/money'
+import { formatINR, paiseToRupeesString } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/khata/$partyId')({
   component: PartyLedgerDetailPage,
@@ -90,19 +90,15 @@ function PartyLedgerDetailPage() {
         'Date',
         'Type',
         'Amount (INR)',
-        'Description',
-        'Reference',
+        'Note',
         'Running Balance (INR)',
-        'CashBook Synced',
       ],
       orderedChronological.map((e) => [
         e.dateKey,
-        e.type === 'you_gave' ? 'You Gave' : 'You Got',
-        (e.amountPaise / 100).toFixed(2),
+        e.type === 'you_got' ? 'Cash In' : 'Cash Out',
+        paiseToRupeesString(e.amountPaise),
         e.description,
-        e.attachmentNote,
-        ((e.runningBalancePaise ?? 0) / 100).toFixed(2),
-        e.linkedCashEntryId ? 'Yes' : 'No',
+        paiseToRupeesString(e.runningBalancePaise ?? 0),
       ]),
     )
     toast.success('Party ledger CSV exported')
@@ -159,18 +155,6 @@ function PartyLedgerDetailPage() {
           </Button>
           <Button
             size="sm"
-            variant="danger"
-            leftIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
-            onClick={() => {
-              setEditingEntry(null)
-              setEntryDefaultType('you_gave')
-              setEntryModalOpen(true)
-            }}
-          >
-            You Gave
-          </Button>
-          <Button
-            size="sm"
             variant="success"
             leftIcon={<ArrowDownLeft className="h-3.5 w-3.5" />}
             onClick={() => {
@@ -179,7 +163,19 @@ function PartyLedgerDetailPage() {
               setEntryModalOpen(true)
             }}
           >
-            You Got
+            Cash In
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            leftIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
+            onClick={() => {
+              setEditingEntry(null)
+              setEntryDefaultType('you_gave')
+              setEntryModalOpen(true)
+            }}
+          >
+            Cash Out
           </Button>
         </div>
       </div>
@@ -222,25 +218,40 @@ function PartyLedgerDetailPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
               <div className="text-[11px] text-slate-500">Opening Balance</div>
-              <div className="mt-1 text-sm font-semibold tabular-nums">
-                {formatINR(party.openingBalancePaise)}
+              <div
+                className={`mt-1 text-sm font-semibold tabular-nums ${
+                  party.openingBalancePaise === 0
+                    ? 'text-slate-600'
+                    : party.openingBalanceDirection === 'you_got'
+                      ? 'text-emerald-600'
+                      : 'text-rose-600'
+                }`}
+              >
+                {party.openingBalancePaise === 0
+                  ? formatINR(0)
+                  : formatINR(
+                      party.openingBalanceDirection === 'you_got'
+                        ? party.openingBalancePaise
+                        : -party.openingBalancePaise,
+                      { showSign: true },
+                    )}
               </div>
               <div className="text-[10px] text-slate-400">
-                {party.openingBalanceDirection === 'you_gave'
-                  ? 'You will get'
-                  : 'You will give'}
+                {party.openingBalanceDirection === 'you_got'
+                  ? 'Cash In'
+                  : 'Cash Out'}
               </div>
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="text-[11px] text-slate-500">Total You Gave</div>
-              <div className="mt-1 text-sm font-semibold text-rose-600 tabular-nums">
-                {formatINR(party.totalYouGavePaise)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="text-[11px] text-slate-500">Total You Got</div>
+              <div className="text-[11px] text-slate-500">Total Cash In</div>
               <div className="mt-1 text-sm font-semibold text-emerald-600 tabular-nums">
                 {formatINR(party.totalYouGotPaise)}
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+              <div className="text-[11px] text-slate-500">Total Cash Out</div>
+              <div className="mt-1 text-sm font-semibold text-rose-600 tabular-nums">
+                {formatINR(party.totalYouGavePaise)}
               </div>
             </div>
             <div
@@ -248,29 +259,29 @@ function PartyLedgerDetailPage() {
                 net > 0
                   ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30'
                   : net < 0
-                    ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30'
+                    ? 'border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/30'
                     : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40'
               }`}
             >
               <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                Current Balance
+                Balance (Cash In − Out)
               </div>
               <div
                 className={`mt-1 text-sm font-bold tabular-nums ${
                   net > 0
                     ? 'text-emerald-700 dark:text-emerald-400'
                     : net < 0
-                      ? 'text-amber-700 dark:text-amber-400'
+                      ? 'text-rose-700 dark:text-rose-400'
                       : 'text-slate-600'
                 }`}
               >
-                {formatINR(Math.abs(net))}
+                {formatINR(net, { showSign: true })}
               </div>
               <div className="text-[10px] font-medium text-slate-500">
                 {net > 0
-                  ? 'You will get'
+                  ? 'Advance (Cash In > Out)'
                   : net < 0
-                    ? 'You will give'
+                    ? 'Due (Cash Out > In)'
                     : 'Settled'}
               </div>
             </div>
@@ -287,18 +298,22 @@ function PartyLedgerDetailPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search notes, bill ref, mode..."
+              placeholder="Search notes..."
               className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
-          <input
-            type="date"
-            value={startDateKey}
-            onChange={(e) => setStartDateKey(e.target.value)}
-            aria-label="From date"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-          />
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-1 sm:block">
+            <span className="text-[11px] text-slate-400 sm:hidden">From Date</span>
+            <input
+              type="date"
+              value={startDateKey}
+              onChange={(e) => setStartDateKey(e.target.value)}
+              aria-label="From date"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+            />
+          </div>
+          <div className="flex flex-col gap-1 sm:flex-row sm:gap-2">
+            <span className="text-[11px] text-slate-400 sm:hidden">To Date</span>
             <input
               type="date"
               value={endDateKey}
@@ -332,17 +347,106 @@ function PartyLedgerDetailPage() {
           {entries.length === 0 ? (
             <EmptyState
               title="No ledger entries yet"
-              description={`Record a "You Gave" or "You Got" entry for ${party.name} to track running balances.`}
+              description={`Record a "Cash In" or "Cash Out" entry for ${party.name} to track running balances.`}
             />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+              {/* Mobile ledger card layout */}
+              <div className="space-y-3 sm:hidden">
+                {entries.map((entry) => {
+                  const rb = entry.runningBalancePaise ?? 0
+                  const isCashIn = entry.type === 'you_got'
+                  return (
+                    <div
+                      key={entry.id}
+                      className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/60"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11px] text-slate-400">
+                            {formatDisplayDate(entry.dateKey)}
+                          </div>
+                          <div className="mt-0.5 font-medium text-sm text-slate-900 dark:text-slate-100">
+                            {entry.description || '—'}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div
+                            className={`text-sm font-bold tabular-nums ${
+                              isCashIn ? 'text-emerald-600' : 'text-rose-600'
+                            }`}
+                          >
+                            {isCashIn ? '+' : '−'}
+                            {formatINR(entry.amountPaise)}
+                          </div>
+                          <div className="text-[10px] font-medium text-slate-400">
+                            {isCashIn ? 'Cash In' : 'Cash Out'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 dark:border-slate-800">
+                        <div className="text-xs">
+                          <span className="text-slate-400">Balance: </span>
+                          <span
+                            className={`font-semibold tabular-nums ${
+                              rb > 0
+                                ? 'text-emerald-600'
+                                : rb < 0
+                                  ? 'text-rose-600'
+                                  : 'text-slate-500'
+                            }`}
+                          >
+                            {formatINR(rb, { showSign: true })}
+                          </span>
+                          <span className="ml-1 text-[10px] text-slate-400">
+                            ({rb > 0 ? 'Advance' : rb < 0 ? 'Due' : 'Settled'})
+                          </span>
+                        </div>
+                        <div className="no-print inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            title="View details"
+                            onClick={() => setViewingEntry(entry)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Edit entry"
+                            onClick={() => {
+                              setEditingEntry(entry)
+                              setEntryModalOpen(true)
+                            }}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Reverse / Delete entry"
+                            onClick={() => setDeletingEntry(entry)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Desktop ledger table */}
+              <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
                     <th className="pb-3 font-medium">Date</th>
-                    <th className="pb-3 font-medium">Details</th>
-                    <th className="pb-3 text-right font-medium">You Gave</th>
-                    <th className="pb-3 text-right font-medium">You Got</th>
+                    <th className="pb-3 font-medium">Note</th>
+                    <th className="pb-3 text-right font-medium">Cash In</th>
+                    <th className="pb-3 text-right font-medium">Cash Out</th>
                     <th className="pb-3 text-right font-medium">Balance</th>
                     <th className="no-print pb-3 text-right font-medium">Actions</th>
                   </tr>
@@ -359,22 +463,14 @@ function PartyLedgerDetailPage() {
                           <div className="font-medium text-slate-900 dark:text-slate-100">
                             {entry.description || '—'}
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
-                            {entry.attachmentNote && (
-                              <span>Ref: {entry.attachmentNote}</span>
-                            )}
-                            {entry.linkedCashEntryId && (
-                              <Badge tone="blue">Synced to CashBook</Badge>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3.5 text-right font-semibold tabular-nums text-rose-600">
-                          {entry.type === 'you_gave'
-                            ? formatINR(entry.amountPaise)
-                            : '—'}
                         </td>
                         <td className="py-3.5 text-right font-semibold tabular-nums text-emerald-600">
                           {entry.type === 'you_got'
+                            ? formatINR(entry.amountPaise)
+                            : '—'}
+                        </td>
+                        <td className="py-3.5 text-right font-semibold tabular-nums text-rose-600">
+                          {entry.type === 'you_gave'
                             ? formatINR(entry.amountPaise)
                             : '—'}
                         </td>
@@ -384,14 +480,14 @@ function PartyLedgerDetailPage() {
                               rb > 0
                                 ? 'text-emerald-600'
                                 : rb < 0
-                                  ? 'text-amber-600'
+                                  ? 'text-rose-600'
                                   : 'text-slate-500'
                             }`}
                           >
-                            {formatINR(Math.abs(rb))}
+                            {formatINR(rb, { showSign: true })}
                           </div>
                           <div className="text-[10px] text-slate-400">
-                            {rb > 0 ? 'Get' : rb < 0 ? 'Give' : 'Settled'}
+                            {rb > 0 ? 'Advance' : rb < 0 ? 'Due' : 'Settled'}
                           </div>
                         </td>
                         <td className="no-print py-3.5 text-right">
@@ -430,7 +526,8 @@ function PartyLedgerDetailPage() {
                   })}
                 </tbody>
               </table>
-            </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
@@ -453,7 +550,7 @@ function PartyLedgerDetailPage() {
             <DetailRow label="Party" value={party.name} />
             <DetailRow
               label="Entry Type"
-              value={viewingEntry.type === 'you_gave' ? 'You Gave' : 'You Got'}
+              value={viewingEntry.type === 'you_got' ? 'Cash In' : 'Cash Out'}
             />
             <DetailRow
               label="Amount"
@@ -464,20 +561,8 @@ function PartyLedgerDetailPage() {
               value={formatDisplayDate(viewingEntry.dateKey)}
             />
             <DetailRow
-              label="Description"
+              label="Note"
               value={viewingEntry.description || '—'}
-            />
-            <DetailRow
-              label="Bill / Reference"
-              value={viewingEntry.attachmentNote || '—'}
-            />
-            <DetailRow
-              label="CashBook Link"
-              value={
-                viewingEntry.linkedCashEntryId
-                  ? 'Linked (CashBook updated automatically)'
-                  : 'Not synced to CashBook'
-              }
             />
             <DetailRow
               label="Created At"

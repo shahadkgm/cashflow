@@ -42,8 +42,15 @@ export interface KhataEntryDoc {
   amountPaise: number
   dateKey: string
   description: string
-  attachmentNote: string
   linkedCashEntryId: ObjectId | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface NoteOptionDoc {
+  _id: ObjectId
+  ownerId: ObjectId
+  label: string
   createdAt: Date
   updatedAt: Date
 }
@@ -125,6 +132,7 @@ export interface Collections {
   expenseEntries: Collection<ExpenseEntryDoc>
   categories: Collection<CategoryDoc>
   reminders: Collection<ReminderDoc>
+  noteOptions: Collection<NoteOptionDoc>
 }
 
 interface MongoGlobalState {
@@ -196,6 +204,7 @@ export async function getCollections(): Promise<Collections> {
     expenseEntries: db.collection<ExpenseEntryDoc>('expenseEntries'),
     categories: db.collection<CategoryDoc>('categories'),
     reminders: db.collection<ReminderDoc>('reminders'),
+    noteOptions: db.collection<NoteOptionDoc>('noteOptions'),
   }
 }
 
@@ -234,6 +243,9 @@ export async function ensureDatabaseIndexes(db: Db): Promise<void> {
     db.collection('reminders').createIndexes([
       { key: { ownerId: 1, completedAt: 1, dueDateKey: 1 } },
       { key: { ownerId: 1, partyId: 1 } },
+    ]),
+    db.collection('noteOptions').createIndexes([
+      { key: { ownerId: 1, label: 1 }, unique: true },
     ]),
   ])
 }

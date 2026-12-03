@@ -2,9 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { usePartyMutations } from '@/client/queries/financeQueries'
 import type { KhataEntryType, PartyDTO, PartyType } from '@/shared/types/finance'
-import { paiseToRupeesString, tryRupeesToPaise } from '@/shared/utils/money'
+import { paiseToRupeesString, rupeesToPaise } from '@/shared/utils/money'
 import { Button } from '../ui/Button'
-import { InputField, SelectField, TextareaField } from '../ui/FormControls'
+import {
+  AmountInputField,
+  InputField,
+  SelectField,
+  TextareaField,
+} from '../ui/FormControls'
 import { Modal } from '../ui/Modal'
 
 export function PartyFormModal({
@@ -64,8 +69,18 @@ export function PartyFormModal({
       setError('Party name must be at least 2 characters')
       return
     }
-    const paise = tryRupeesToPaise(openingRupees || '0')
-    if (paise === null || paise < 0) {
+    let paise: number
+    try {
+      paise = rupeesToPaise(openingRupees.trim() ? openingRupees : '0')
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Opening balance must be a valid non-negative rupee amount',
+      )
+      return
+    }
+    if (paise < 0) {
       setError('Opening balance must be a valid non-negative rupee amount')
       return
     }
@@ -176,10 +191,9 @@ export function PartyFormModal({
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <InputField
+          <AmountInputField
             id="party-opening"
             label="Opening Balance (₹)"
-            inputMode="decimal"
             value={openingRupees}
             onChange={(e) => setOpeningRupees(e.target.value)}
           />
@@ -189,8 +203,8 @@ export function PartyFormModal({
             value={openingDirection}
             onChange={(e) => setOpeningDirection(e.target.value as KhataEntryType)}
           >
-            <option value="you_gave">You Will Get (They owe you)</option>
-            <option value="you_got">You Will Give (You owe them)</option>
+            <option value="you_gave">Cash Out — Receivable (They owe you)</option>
+            <option value="you_got">Cash In — Payable (You owe them)</option>
           </SelectField>
         </div>
 

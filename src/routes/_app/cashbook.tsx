@@ -39,7 +39,7 @@ import {
 import { downloadCashBookPdf, downloadCsvFile } from '@/client/utils/download'
 import type { CashEntryDTO, CashEntryType } from '@/shared/types/finance'
 import { formatDisplayDate, getTodayISTDateKey } from '@/shared/utils/date'
-import { formatINR } from '@/shared/utils/money'
+import { formatINR, paiseToRupeesString } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/cashbook')({
   component: CashBookPage,
@@ -111,7 +111,7 @@ function CashBookPage() {
         r.categoryName,
         r.description,
         r.partyName ?? '',
-        (r.amountPaise / 100).toFixed(2),
+        paiseToRupeesString(r.amountPaise),
       ]),
     )
     toast.success('CashBook CSV exported')

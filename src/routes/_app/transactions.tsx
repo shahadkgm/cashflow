@@ -45,7 +45,7 @@ import {
   formatDisplayDate,
   getTodayISTDateKey,
 } from '@/shared/utils/date'
-import { formatINR } from '@/shared/utils/money'
+import { formatINR, paiseToRupeesString } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/transactions')({
   component: TransactionsPage,
@@ -114,7 +114,7 @@ function TransactionsPage() {
         t.description,
         t.partyName ?? '',
         t.categoryName ?? '',
-        (t.amountPaise / 100).toFixed(2),
+        paiseToRupeesString(t.amountPaise),
         t.isLinkedWithCashBook ? 'Yes' : 'No',
       ]),
     )

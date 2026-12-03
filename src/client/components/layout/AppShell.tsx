@@ -1,19 +1,19 @@
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import {
-  ArrowLeftRight,
+  // ArrowLeftRight,
   BarChart3,
   BookOpen,
-  LayoutDashboard,
+  // LayoutDashboard,
   LogOut,
   Menu,
   Moon,
   Plus,
-  Receipt,
+  // Receipt,
   Settings,
   Sun,
-  Tags,
-  TrendingUp,
-  Wallet,
+  // Tags,
+  // TrendingUp,
+  // Wallet,
   X,
 } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -28,17 +28,17 @@ interface NavItem {
   label: string
   shortLabel: string
   to: string
-  icon: typeof LayoutDashboard
+  icon: typeof BookOpen
   matchPrefix?: string
 }
 
 const NAV_ITEMS: NavItem[] = [
-  {
-    label: 'Dashboard',
-    shortLabel: 'Home',
-    to: '/',
-    icon: LayoutDashboard,
-  },
+  // {
+  //   label: 'Dashboard',
+  //   shortLabel: 'Home',
+  //   to: '/',
+  //   icon: LayoutDashboard,
+  // },
   {
     label: 'Khata / Parties',
     shortLabel: 'Khata',
@@ -46,34 +46,34 @@ const NAV_ITEMS: NavItem[] = [
     matchPrefix: '/khata',
     icon: BookOpen,
   },
-  {
-    label: 'CashBook',
-    shortLabel: 'CashBook',
-    to: '/cashbook',
-    matchPrefix: '/cashbook',
-    icon: Wallet,
-  },
-  {
-    label: 'Income',
-    shortLabel: 'Income',
-    to: '/income',
-    matchPrefix: '/income',
-    icon: TrendingUp,
-  },
-  {
-    label: 'Expenses',
-    shortLabel: 'Expenses',
-    to: '/expenses',
-    matchPrefix: '/expenses',
-    icon: Receipt,
-  },
-  {
-    label: 'Transactions',
-    shortLabel: 'Activity',
-    to: '/transactions',
-    matchPrefix: '/transactions',
-    icon: ArrowLeftRight,
-  },
+  // {
+  //   label: 'CashBook',
+  //   shortLabel: 'CashBook',
+  //   to: '/cashbook',
+  //   matchPrefix: '/cashbook',
+  //   icon: Wallet,
+  // },
+  // {
+  //   label: 'Income',
+  //   shortLabel: 'Income',
+  //   to: '/income',
+  //   matchPrefix: '/income',
+  //   icon: TrendingUp,
+  // },
+  // {
+  //   label: 'Expenses',
+  //   shortLabel: 'Expenses',
+  //   to: '/expenses',
+  //   matchPrefix: '/expenses',
+  //   icon: Receipt,
+  // },
+  // {
+  //   label: 'Transactions',
+  //   shortLabel: 'Activity',
+  //   to: '/transactions',
+  //   matchPrefix: '/transactions',
+  //   icon: ArrowLeftRight,
+  // },
   {
     label: 'Reports & Analytics',
     shortLabel: 'Reports',
@@ -81,13 +81,13 @@ const NAV_ITEMS: NavItem[] = [
     matchPrefix: '/reports',
     icon: BarChart3,
   },
-  {
-    label: 'Categories',
-    shortLabel: 'Categories',
-    to: '/categories',
-    matchPrefix: '/categories',
-    icon: Tags,
-  },
+  // {
+  //   label: 'Categories',
+  //   shortLabel: 'Categories',
+  //   to: '/categories',
+  //   matchPrefix: '/categories',
+  //   icon: Tags,
+  // },
   {
     label: 'Settings',
     shortLabel: 'Settings',
@@ -97,7 +97,14 @@ const NAV_ITEMS: NavItem[] = [
   },
 ]
 
-const MOBILE_BOTTOM_ROUTES = ['/', '/khata', '/cashbook', '/transactions', '/reports']
+const MOBILE_BOTTOM_ROUTES = [
+  // '/',
+  '/khata',
+  // '/cashbook',
+  // '/transactions',
+  '/reports',
+  '/settings',
+]
 
 export function AppShell({
   user,
@@ -143,10 +150,12 @@ export function AppShell({
     <div className="flex h-full flex-col justify-between">
       <div>
         <div className="flex items-center justify-between px-4 py-5">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5537EE] text-white shadow-sm shadow-[#5537EE]/30">
-              <BookOpen className="h-4 w-4" />
-            </div>
+          <Link to="/khata" className="flex items-center gap-2.5">
+            <img
+              src="/favicon.svg"
+              alt="KhataFlow"
+              className="h-9 w-9 rounded-xl shadow-sm shadow-[#5537EE]/30"
+            />
             <div>
               <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
                 KhataFlow
@@ -299,7 +308,7 @@ export function AppShell({
 
       {/* Mobile Bottom Navigation */}
       <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="grid grid-cols-5">
+        <div className="flex items-center justify-around">
           {NAV_ITEMS.filter((i) => MOBILE_BOTTOM_ROUTES.includes(i.to)).map((item) => {
             const Icon = item.icon
             const active = isActive(item)

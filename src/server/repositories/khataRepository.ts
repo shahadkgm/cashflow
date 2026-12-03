@@ -32,10 +32,7 @@ export const khataRepository = {
     }
     if (filters?.search?.trim()) {
       const term = filters.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      query.$or = [
-        { description: { $regex: term, $options: 'i' } },
-        { attachmentNote: { $regex: term, $options: 'i' } },
-      ]
+      query.description = { $regex: term, $options: 'i' }
     }
     return khataEntries.find(query).sort({ dateKey: 1, createdAt: 1 }).toArray()
   },
@@ -52,8 +49,18 @@ export const khataRepository = {
 
   async aggregateByPartyForOwner(
     ownerId: ObjectId,
+    filters?: {
+      startDateKey?: string
+      endDateKey?: string
+    },
   ): Promise<Map<string, PartyLedgerAggregate>> {
     const { khataEntries } = await getCollections()
+    const matchStage: Filter<KhataEntryDoc> = { ownerId }
+    if (filters?.startDateKey || filters?.endDateKey) {
+      matchStage.dateKey = {}
+      if (filters.startDateKey) matchStage.dateKey.$gte = filters.startDateKey
+      if (filters.endDateKey) matchStage.dateKey.$lte = filters.endDateKey
+    }
     const rows = await khataEntries
       .aggregate<{
         _id: ObjectId
@@ -62,7 +69,7 @@ export const khataRepository = {
         lastTransactionDateKey: string | null
         entryCount: number
       }>([
-        { $match: { ownerId } },
+        { $match: matchStage },
         {
           $group: {
             _id: '$partyId',
@@ -100,7 +107,6 @@ export const khataRepository = {
       amountPaise: number
       dateKey: string
       description: string
-      attachmentNote: string
       linkedCashEntryId: ObjectId | null
     },
   ): Promise<KhataEntryDoc> {
@@ -114,7 +120,6 @@ export const khataRepository = {
       amountPaise: input.amountPaise,
       dateKey: input.dateKey,
       description: input.description.trim(),
-      attachmentNote: input.attachmentNote.trim(),
       linkedCashEntryId: input.linkedCashEntryId,
       createdAt: now,
       updatedAt: now,
@@ -132,7 +137,6 @@ export const khataRepository = {
       amountPaise: number
       dateKey: string
       description: string
-      attachmentNote: string
       linkedCashEntryId: ObjectId | null
     },
   ): Promise<KhataEntryDoc | null> {
@@ -146,7 +150,6 @@ export const khataRepository = {
           amountPaise: input.amountPaise,
           dateKey: input.dateKey,
           description: input.description.trim(),
-          attachmentNote: input.attachmentNote.trim(),
           linkedCashEntryId: input.linkedCashEntryId,
           updatedAt: new Date(),
         },

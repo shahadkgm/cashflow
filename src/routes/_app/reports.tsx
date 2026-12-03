@@ -27,7 +27,7 @@ import {
   downloadFinancialReportPdf,
 } from '@/client/utils/download'
 import { formatDisplayDate, getMonthRangeIST, getTodayISTDateKey } from '@/shared/utils/date'
-import { formatINR } from '@/shared/utils/money'
+import { formatINR, paiseToRupeesString } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/reports')({
   component: ReportsPage,
@@ -77,25 +77,25 @@ function ReportsPage() {
       [
         ['Period', 'Start Date', r.startDateKey, 'IST'],
         ['Period', 'End Date', r.endDateKey, 'IST'],
-        ['Accounting', 'Total Recorded Income', (r.totalIncomePaise / 100).toFixed(2), ''],
-        ['Accounting', 'Total Recorded Expenses', (r.totalExpensePaise / 100).toFixed(2), ''],
-        ['Accounting', 'Net Profit / Loss', (r.netProfitPaise / 100).toFixed(2), 'Income - Expenses'],
-        ['Cash Flow', 'Total Cash In', (r.totalCashInPaise / 100).toFixed(2), ''],
-        ['Cash Flow', 'Total Cash Out', (r.totalCashOutPaise / 100).toFixed(2), ''],
-        ['Cash Flow', 'Net Cash Flow', (r.netCashFlowPaise / 100).toFixed(2), ''],
-        ['Position', 'Current Cash Balance', (r.currentCashBalancePaise / 100).toFixed(2), 'All-time'],
-        ['Position', 'Total Receivable', (r.totalReceivablePaise / 100).toFixed(2), ''],
-        ['Position', 'Total Payable', (r.totalPayablePaise / 100).toFixed(2), ''],
+        ['Accounting', 'Total Recorded Income', paiseToRupeesString(r.totalIncomePaise), ''],
+        ['Accounting', 'Total Recorded Expenses', paiseToRupeesString(r.totalExpensePaise), ''],
+        ['Accounting', 'Net Profit / Loss', paiseToRupeesString(r.netProfitPaise), 'Income - Expenses'],
+        ['Cash Flow', 'Total Cash In', paiseToRupeesString(r.totalCashInPaise), ''],
+        ['Cash Flow', 'Total Cash Out', paiseToRupeesString(r.totalCashOutPaise), ''],
+        ['Cash Flow', 'Net Cash Flow', paiseToRupeesString(r.netCashFlowPaise), ''],
+        ['Position', 'Current Cash Balance', paiseToRupeesString(r.currentCashBalancePaise), 'All-time'],
+        ['Position', 'Total Receivable', paiseToRupeesString(r.totalReceivablePaise), ''],
+        ['Position', 'Total Payable', paiseToRupeesString(r.totalPayablePaise), ''],
         ...r.expenseByCategory.map((e) => [
           'Expense Category',
           e.categoryName,
-          (e.amountPaise / 100).toFixed(2),
+          paiseToRupeesString(e.amountPaise),
           `${e.percentage}%`,
         ]),
         ...r.partyOutstanding.map((p) => [
           `Party (${p.type})`,
           p.name,
-          (p.netBalancePaise / 100).toFixed(2),
+          paiseToRupeesString(p.netBalancePaise),
           p.netBalancePaise >= 0 ? 'Receivable' : 'Payable',
         ]),
       ],
@@ -442,8 +442,14 @@ function ReportsPage() {
                           {p.phone || 'No phone'}
                         </div>
                       </div>
-                      <div className="text-right font-bold tabular-nums text-emerald-600">
-                        {formatINR(p.netBalancePaise)}
+                      <div
+                        className={`text-right font-bold tabular-nums ${
+                          p.netBalancePaise >= 0
+                            ? 'text-emerald-600'
+                            : 'text-rose-600'
+                        }`}
+                      >
+                        {formatINR(p.netBalancePaise, { showSign: true })}
                       </div>
                     </Link>
                   ))}
@@ -482,8 +488,14 @@ function ReportsPage() {
                           {p.phone || 'No phone'}
                         </div>
                       </div>
-                      <div className="text-right font-bold tabular-nums text-amber-600">
-                        {formatINR(Math.abs(p.netBalancePaise))}
+                      <div
+                        className={`text-right font-bold tabular-nums ${
+                          p.netBalancePaise >= 0
+                            ? 'text-emerald-600'
+                            : 'text-rose-600'
+                        }`}
+                      >
+                        {formatINR(p.netBalancePaise, { showSign: true })}
                       </div>
                     </Link>
                   ))}

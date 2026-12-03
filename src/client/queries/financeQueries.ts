@@ -48,6 +48,12 @@ import {
   updateKhataEntryFn,
 } from '@/server/api/khata'
 import {
+  createNoteOptionFn,
+  deleteNoteOptionFn,
+  listNoteOptionsFn,
+  updateNoteOptionFn,
+} from '@/server/api/noteOptions'
+import {
   createPartyFn,
   deletePartyFn,
   getPartyDetailFn,
@@ -96,6 +102,8 @@ export const partiesListQueryOptions = (filters?: {
   search?: string
   type?: 'all' | PartyType
   includeArchived?: boolean
+  startDateKey?: string
+  endDateKey?: string
 }) =>
   queryOptions({
     queryKey: queryKeys.partiesList(filters ?? {}),
@@ -192,6 +200,12 @@ export const categoriesListQueryOptions = (scope?: CategoryScope) =>
   queryOptions({
     queryKey: queryKeys.categoriesList(scope),
     queryFn: () => listCategoriesFn({ data: { scope } }),
+  })
+
+export const noteOptionsListQueryOptions = () =>
+  queryOptions({
+    queryKey: queryKeys.noteOptionsRoot,
+    queryFn: () => listNoteOptionsFn(),
   })
 
 export const remindersListQueryOptions = () =>
@@ -320,7 +334,6 @@ export function useKhataMutations() {
       amountPaise: number
       dateKey: string
       description: string
-      attachmentNote: string
       syncToCashBook: boolean
     }) => createKhataEntryFn({ data }),
     onSuccess: invalidate,
@@ -334,7 +347,6 @@ export function useKhataMutations() {
       amountPaise: number
       dateKey: string
       description: string
-      attachmentNote: string
       syncToCashBook: boolean
     }) => updateKhataEntryFn({ data }),
     onSuccess: invalidate,
@@ -346,6 +358,31 @@ export function useKhataMutations() {
   })
 
   return { createEntry, updateEntry, deleteEntry }
+}
+
+export function useNoteOptionMutations() {
+  const qc = useQueryClient()
+  const invalidate = async () => {
+    await qc.invalidateQueries({ queryKey: queryKeys.noteOptionsRoot })
+  }
+
+  const createOption = useMutation({
+    mutationFn: (data: { label: string }) => createNoteOptionFn({ data }),
+    onSuccess: invalidate,
+  })
+
+  const updateOption = useMutation({
+    mutationFn: (data: { id: string; label: string }) =>
+      updateNoteOptionFn({ data }),
+    onSuccess: invalidate,
+  })
+
+  const deleteOption = useMutation({
+    mutationFn: (data: { id: string }) => deleteNoteOptionFn({ data }),
+    onSuccess: invalidate,
+  })
+
+  return { createOption, updateOption, deleteOption }
 }
 
 export function useCashMutations() {

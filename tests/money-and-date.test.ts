@@ -9,29 +9,40 @@ import {
   isValidDateKey,
 } from '@/shared/utils/date'
 import {
+  formatIndianNumberPlain,
   formatINR,
   paiseToRupeesString,
   rupeesToPaise,
 } from '@/shared/utils/money'
 
-describe('Money (Paise) Precision & INR Formatting', () => {
-  it('converts decimal rupees to exact integer paise without IEEE-754 drift', () => {
-    expect(rupeesToPaise('100.50')).toBe(10050)
-    expect(rupeesToPaise('19.99')).toBe(1999)
-    expect(rupeesToPaise('1,25,000.75')).toBe(12500075)
-    expect(rupeesToPaise('500')).toBe(50000)
-    expect(rupeesToPaise('0.01')).toBe(1)
-    expect(() => rupeesToPaise('10.123')).toThrow()
+describe('Money (3-Decimal Milli-Rupee) Precision & INR Formatting', () => {
+  it('converts decimal rupees (up to 3 decimals) to exact integer units without IEEE-754 drift', () => {
+    expect(rupeesToPaise('100.50')).toBe(100500)
+    expect(rupeesToPaise('100.5')).toBe(100500)
+    expect(rupeesToPaise('100.125')).toBe(100125)
+    expect(rupeesToPaise('.125')).toBe(125)
+    expect(rupeesToPaise('.50')).toBe(500)
+    expect(rupeesToPaise('.5')).toBe(500)
+    expect(rupeesToPaise('100.')).toBe(100000)
+    expect(rupeesToPaise('19.99')).toBe(19990)
+    expect(rupeesToPaise('₹ 1,25,000.75')).toBe(125000750)
+    expect(rupeesToPaise('500')).toBe(500000)
+    expect(rupeesToPaise('0.001')).toBe(1)
+    expect(() => rupeesToPaise('10.1234')).toThrow()
     expect(() => rupeesToPaise('abc')).toThrow()
   })
 
-  it('formats paise in Indian numbering system', () => {
-    expect(formatINR(12500000)).toBe('₹1,25,000.00')
-    expect(formatINR(10050)).toBe('₹100.50')
-    expect(formatINR(-50000)).toBe('-₹500.00')
-    expect(formatINR(50000, { showSign: true })).toBe('+₹500.00')
-    expect(paiseToRupeesString(10050)).toBe('100.50')
-    expect(paiseToRupeesString(10005)).toBe('100.05')
+  it('formats units in Indian numbering system with 2 or 3 decimals', () => {
+    expect(formatINR(125000000)).toBe('₹1,25,000.00')
+    expect(formatINR(100500)).toBe('₹100.50')
+    expect(formatINR(100125)).toBe('₹100.125')
+    expect(formatINR(-500000)).toBe('-₹500.00')
+    expect(formatINR(500000, { showSign: true })).toBe('+₹500.00')
+    expect(paiseToRupeesString(100500)).toBe('100.50')
+    expect(paiseToRupeesString(100125)).toBe('100.125')
+    expect(formatIndianNumberPlain(100000)).toBe('100')
+    expect(formatIndianNumberPlain(100500)).toBe('100.50')
+    expect(formatIndianNumberPlain(100125)).toBe('100.125')
   })
 })
 
@@ -62,22 +73,22 @@ describe('IST Date Utilities & Reminder Status', () => {
 })
 
 describe('Party Balance Formula & CSV Export Safety', () => {
-  it('computes receivable and payable net balances consistently', () => {
+  it('computes Tally Cash In minus Cash Out balances consistently', () => {
     expect(
       computePartyNetBalancePaise({
         openingBalancePaise: 50000,
-        openingBalanceDirection: 'you_gave',
-        totalYouGavePaise: 100000,
-        totalYouGotPaise: 30000,
+        openingBalanceDirection: 'you_got',
+        totalYouGavePaise: 30000,
+        totalYouGotPaise: 100000,
       }),
     ).toBe(120000)
 
     expect(
       computePartyNetBalancePaise({
         openingBalancePaise: 20000,
-        openingBalanceDirection: 'you_got',
-        totalYouGavePaise: 10000,
-        totalYouGotPaise: 90000,
+        openingBalanceDirection: 'you_gave',
+        totalYouGavePaise: 90000,
+        totalYouGotPaise: 10000,
       }),
     ).toBe(-100000)
   })

@@ -29,6 +29,7 @@ export const queryKeys = {
   categoriesRoot: ['categories'] as const,
   categoriesList: (scope?: CategoryScope) =>
     ['categories', 'list', scope ?? 'all'] as const,
+  noteOptionsRoot: ['noteOptions'] as const,
   remindersRoot: ['reminders'] as const,
   reportsRoot: ['reports'] as const,
   reportsOverview: (filters: Record<string, unknown>) =>

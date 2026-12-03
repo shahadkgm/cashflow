@@ -37,7 +37,7 @@ export const khataService = {
     )
 
     const withRunningBalance: KhataEntryDTO[] = allEntries.map((doc) => {
-      if (doc.type === 'you_gave') {
+      if (doc.type === 'you_got') {
         runningBalance += doc.amountPaise
       } else {
         runningBalance -= doc.amountPaise
@@ -59,7 +59,7 @@ export const khataService = {
         return false
       }
       if (term) {
-        const hay = `${entry.description} ${entry.attachmentNote}`.toLowerCase()
+        const hay = entry.description.toLowerCase()
         if (!hay.includes(term)) return false
       }
       return true
@@ -80,7 +80,6 @@ export const khataService = {
       amountPaise: number
       dateKey: string
       description: string
-      attachmentNote: string
       syncToCashBook: boolean
     },
   ): Promise<KhataEntryDTO> {
@@ -95,7 +94,6 @@ export const khataService = {
       amountPaise: input.amountPaise,
       dateKey: input.dateKey,
       description: input.description,
-      attachmentNote: input.attachmentNote,
       linkedCashEntryId: null,
     })
 
@@ -107,7 +105,7 @@ export const khataService = {
         'Party Settlement',
       )
       const cashType = input.type === 'you_got' ? 'cash_in' : 'cash_out'
-      const fallbackDesc = `${party.name} — ${input.type === 'you_got' ? 'Received' : 'Paid'}`
+      const fallbackDesc = `${party.name} — ${input.type === 'you_got' ? 'Cash In' : 'Cash Out'}`
 
       try {
         const cashDoc = await cashRepository.create(ownerId, {
@@ -128,7 +126,6 @@ export const khataService = {
           amountPaise: input.amountPaise,
           dateKey: input.dateKey,
           description: input.description,
-          attachmentNote: input.attachmentNote,
           linkedCashEntryId,
         })
       } catch (err) {
@@ -156,7 +153,6 @@ export const khataService = {
       amountPaise: number
       dateKey: string
       description: string
-      attachmentNote: string
       syncToCashBook: boolean
     },
   ): Promise<KhataEntryDTO> {
@@ -171,7 +167,7 @@ export const khataService = {
 
     let nextLinkedCashId = existing.linkedCashEntryId
     const cashType = input.type === 'you_got' ? 'cash_in' : 'cash_out'
-    const fallbackDesc = `${party.name} — ${input.type === 'you_got' ? 'Received' : 'Paid'}`
+    const fallbackDesc = `${party.name} — ${input.type === 'you_got' ? 'Cash In' : 'Cash Out'}`
 
     if (input.syncToCashBook) {
       const settlementCat = await categoryRepository.findByScopeAndName(
@@ -234,7 +230,6 @@ export const khataService = {
       amountPaise: input.amountPaise,
       dateKey: input.dateKey,
       description: input.description,
-      attachmentNote: input.attachmentNote,
       linkedCashEntryId: nextLinkedCashId,
     })
 

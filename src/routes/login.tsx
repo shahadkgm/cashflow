@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { BookOpen, Lock, ShieldCheck } from 'lucide-react'
+import { Lock, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/client/components/ui/Button'
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/login')({
       sessionQueryOptions(),
     )
     if (session.user) {
-      throw redirect({ to: '/' })
+      throw redirect({ to: '/khata' })
     }
   },
   component: LoginPage,
@@ -38,7 +38,7 @@ function LoginPage() {
     try {
       await login.mutateAsync({ identifier: identifier.trim(), password })
       toast.success('Welcome back to KhataFlow')
-      await navigate({ to: '/' })
+      await navigate({ to: '/khata' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed')
     }
@@ -48,9 +48,11 @@ function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#0B1120]">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5537EE] text-white shadow-lg shadow-[#5537EE]/25">
-            <BookOpen className="h-6 w-6" />
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="KhataFlow"
+            className="mx-auto h-14 w-14 rounded-2xl shadow-lg shadow-[#5537EE]/25"
+          />
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             KhataFlow
           </h1>

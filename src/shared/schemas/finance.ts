@@ -20,15 +20,15 @@ export const dateKeySchema = z
 
 export const positivePaiseSchema = z
   .number()
-  .int('Amount must be an integer number of paise')
+  .int('Amount must be a valid integer unit')
   .positive('Amount must be greater than zero')
-  .max(1_000_000_000_00, 'Amount is too large')
+  .max(1_000_000_000_000, 'Amount is too large')
 
 export const nonNegativePaiseSchema = z
   .number()
-  .int('Amount must be an integer number of paise')
+  .int('Amount must be a valid integer unit')
   .min(0, 'Amount cannot be negative')
-  .max(1_000_000_000_00, 'Amount is too large')
+  .max(1_000_000_000_000, 'Amount is too large')
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(2, 'Username or email is required').max(120),
@@ -71,6 +71,8 @@ export const partyListQuerySchema = z.object({
   search: z.string().trim().max(100).optional(),
   type: z.enum(['all', ...PARTY_TYPES]).optional().default('all'),
   includeArchived: z.boolean().optional().default(false),
+  startDateKey: dateKeySchema.optional(),
+  endDateKey: dateKeySchema.optional(),
 })
 
 export const khataEntryCreateSchema = z.object({
@@ -78,9 +80,16 @@ export const khataEntryCreateSchema = z.object({
   type: z.enum(KHATA_ENTRY_TYPES),
   amountPaise: positivePaiseSchema,
   dateKey: dateKeySchema,
-  description: z.string().trim().max(300).default(''),
-  attachmentNote: z.string().trim().max(200).default(''),
+  description: z.string().trim().min(1, 'Please select a note option').max(300),
   syncToCashBook: z.boolean().default(false),
+})
+
+export const noteOptionCreateSchema = z.object({
+  label: z.string().trim().min(1, 'Option name is required').max(100),
+})
+
+export const noteOptionUpdateSchema = noteOptionCreateSchema.extend({
+  id: objectIdSchema,
 })
 
 export const khataEntryUpdateSchema = khataEntryCreateSchema.extend({

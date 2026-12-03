@@ -27,7 +27,7 @@ import {
 import { downloadCsvFile } from '@/client/utils/download'
 import type { ExpenseEntryDTO } from '@/shared/types/finance'
 import { formatDisplayDate, getTodayISTDateKey } from '@/shared/utils/date'
-import { formatINR } from '@/shared/utils/money'
+import { formatINR, paiseToRupeesString } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/expenses')({
   component: ExpensesPage,
@@ -85,7 +85,7 @@ function ExpensesPage() {
         item.categoryName,
         item.description,
         item.isRecurring ? item.recurringInterval ?? 'Yes' : 'No',
-        (item.amountPaise / 100).toFixed(2),
+        paiseToRupeesString(item.amountPaise),
       ]),
     )
     toast.success('Expense report exported')

@@ -167,7 +167,6 @@ export const cashService = {
           amountPaise: input.amountPaise,
           dateKey: input.dateKey,
           description: input.description || `CashBook: ${input.categoryName}`,
-          attachmentNote: '',
           linkedCashEntryId: cashDoc._id,
         })
         const updatedCash = await cashRepository.update(ownerId, cashDoc._id, {
@@ -232,7 +231,6 @@ export const cashService = {
           amountPaise: input.amountPaise,
           dateKey: input.dateKey,
           description: input.description || `CashBook: ${input.categoryName}`,
-          attachmentNote: '',
           linkedCashEntryId: existing._id,
         })
       } else {
@@ -247,7 +245,6 @@ export const cashService = {
         amountPaise: input.amountPaise,
         dateKey: input.dateKey,
         description: input.description || `CashBook: ${input.categoryName}`,
-        attachmentNote: '',
         linkedCashEntryId: existing._id,
       })
       nextLinkedSourceType = 'khata'
