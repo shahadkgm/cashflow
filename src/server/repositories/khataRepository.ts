@@ -32,7 +32,10 @@ export const khataRepository = {
     }
     if (filters?.search?.trim()) {
       const term = filters.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      query.description = { $regex: term, $options: 'i' }
+      query.$or = [
+        { description: { $regex: term, $options: 'i' } },
+        { notes: { $regex: term, $options: 'i' } },
+      ]
     }
     return khataEntries.find(query).sort({ dateKey: 1, createdAt: 1 }).toArray()
   },
@@ -107,6 +110,7 @@ export const khataRepository = {
       amountPaise: number
       dateKey: string
       description: string
+      notes?: string
       linkedCashEntryId: ObjectId | null
     },
   ): Promise<KhataEntryDoc> {
@@ -120,6 +124,7 @@ export const khataRepository = {
       amountPaise: input.amountPaise,
       dateKey: input.dateKey,
       description: input.description.trim(),
+      notes: input.notes?.trim() ?? '',
       linkedCashEntryId: input.linkedCashEntryId,
       createdAt: now,
       updatedAt: now,
@@ -137,6 +142,7 @@ export const khataRepository = {
       amountPaise: number
       dateKey: string
       description: string
+      notes?: string
       linkedCashEntryId: ObjectId | null
     },
   ): Promise<KhataEntryDoc | null> {
@@ -150,6 +156,7 @@ export const khataRepository = {
           amountPaise: input.amountPaise,
           dateKey: input.dateKey,
           description: input.description.trim(),
+          notes: input.notes?.trim() ?? '',
           linkedCashEntryId: input.linkedCashEntryId,
           updatedAt: new Date(),
         },

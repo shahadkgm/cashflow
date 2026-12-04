@@ -59,7 +59,7 @@ export const khataService = {
         return false
       }
       if (term) {
-        const hay = entry.description.toLowerCase()
+        const hay = `${entry.description} ${entry.notes}`.toLowerCase()
         if (!hay.includes(term)) return false
       }
       return true
@@ -80,6 +80,7 @@ export const khataService = {
       amountPaise: number
       dateKey: string
       description: string
+      notes?: string
       syncToCashBook: boolean
     },
   ): Promise<KhataEntryDTO> {
@@ -94,6 +95,7 @@ export const khataService = {
       amountPaise: input.amountPaise,
       dateKey: input.dateKey,
       description: input.description,
+      notes: input.notes ?? '',
       linkedCashEntryId: null,
     })
 
@@ -126,6 +128,7 @@ export const khataService = {
           amountPaise: input.amountPaise,
           dateKey: input.dateKey,
           description: input.description,
+          notes: input.notes ?? '',
           linkedCashEntryId,
         })
       } catch (err) {
@@ -153,6 +156,7 @@ export const khataService = {
       amountPaise: number
       dateKey: string
       description: string
+      notes?: string
       syncToCashBook: boolean
     },
   ): Promise<KhataEntryDTO> {
@@ -230,6 +234,7 @@ export const khataService = {
       amountPaise: input.amountPaise,
       dateKey: input.dateKey,
       description: input.description,
+      notes: input.notes ?? '',
       linkedCashEntryId: nextLinkedCashId,
     })
 

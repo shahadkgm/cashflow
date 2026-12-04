@@ -3,8 +3,12 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Archive,
   ArchiveRestore,
+  ArrowDownLeft,
+  ArrowUpRight,
   Bell,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Edit2,
   Plus,
   Search,
@@ -42,8 +46,13 @@ import {
   usePartyMutations,
   useReminderMutations,
 } from '@/client/queries/financeQueries'
+import { useUIStore } from '@/client/store/uiStore'
 import type { PartyDTO, PartySummaryDTO, PartyType } from '@/shared/types/finance'
-import { formatDisplayDate, getTodayISTDateKey } from '@/shared/utils/date'
+import {
+  addDaysToDateKey,
+  formatDisplayDate,
+  getTodayISTDateKey,
+} from '@/shared/utils/date'
 import { formatINR, tryRupeesToPaise } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/khata/')({
@@ -51,11 +60,13 @@ export const Route = createFileRoute('/_app/khata/')({
 })
 
 function KhataPartiesPage() {
+  const { openQuickModal } = useUIStore()
+  const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | PartyType>('all')
   const [includeArchived, setIncludeArchived] = useState(false)
-  const [startDateKey, setStartDateKey] = useState('')
-  const [endDateKey, setEndDateKey] = useState('')
+  const [startDateKey, setStartDateKey] = useState(todayKey)
+  const [endDateKey, setEndDateKey] = useState(todayKey)
   const [partyModalOpen, setPartyModalOpen] = useState(false)
   const [defaultPartyType, setDefaultPartyType] = useState<PartyType>('customer')
   const [editingParty, setEditingParty] = useState<PartyDTO | null>(null)
@@ -101,6 +112,24 @@ function KhataPartiesPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unable to delete party')
     }
+  }
+
+  const isTodayMode = startDateKey === todayKey && endDateKey === todayKey
+  const isAllTimeMode = !startDateKey && !endDateKey
+  const isSingleDay = Boolean(startDateKey && startDateKey === endDateKey)
+  const dateScopeLabel = isTodayMode
+    ? `Today (${formatDisplayDate(todayKey)})`
+    : isAllTimeMode
+      ? 'All time across parties'
+      : isSingleDay
+        ? formatDisplayDate(startDateKey)
+        : `${startDateKey ? formatDisplayDate(startDateKey) : 'Start'} – ${endDateKey ? formatDisplayDate(endDateKey) : 'Now'}`
+
+  const shiftDay = (delta: number) => {
+    const base = startDateKey || endDateKey || todayKey
+    const next = addDaysToDateKey(base, delta)
+    setStartDateKey(next)
+    setEndDateKey(next)
   }
 
   return (
@@ -153,21 +182,25 @@ function KhataPartiesPage() {
       {/* Summary Bar (Tally: Cash In - Cash Out = Balance) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">Total Cash In</div>
+          <div className="text-xs font-medium text-slate-500">
+            {isAllTimeMode ? 'Total Cash In' : 'Cash In'}
+          </div>
           <div className="mt-1.5 text-xl font-bold text-emerald-600 tabular-nums">
             {formatINR(data.totalCashInPaise)}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
-            Total cash received across parties
+            {dateScopeLabel}
           </div>
         </Card>
         <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">Total Cash Out</div>
+          <div className="text-xs font-medium text-slate-500">
+            {isAllTimeMode ? 'Total Cash Out' : 'Cash Out'}
+          </div>
           <div className="mt-1.5 text-xl font-bold text-rose-600 tabular-nums">
             {formatINR(data.totalCashOutPaise)}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
-            Total cash paid across parties
+            {dateScopeLabel}
           </div>
         </Card>
         <Card className="p-4">
@@ -236,7 +269,57 @@ function KhataPartiesPage() {
         </div>
 
         <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:flex-wrap sm:items-center dark:border-slate-800">
-          <span className="text-xs font-medium text-slate-500">Date Range:</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-500 mr-1">Daily / Range:</span>
+            <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => {
+                  setStartDateKey(todayKey)
+                  setEndDateKey(todayKey)
+                }}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                  isTodayMode
+                    ? 'bg-[#5537EE] text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStartDateKey('')
+                  setEndDateKey('')
+                }}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                  isAllTimeMode
+                    ? 'bg-[#5537EE] text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                All Time
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => shiftDay(-1)}
+              title="Previous day"
+              aria-label="Previous day"
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => shiftDay(1)}
+              title="Next day"
+              aria-label="Next day"
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
               <span className="text-[11px] text-slate-400 sm:hidden">From</span>
@@ -260,19 +343,6 @@ function KhataPartiesPage() {
               />
             </div>
           </div>
-          {(startDateKey || endDateKey) && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="self-start sm:self-auto"
-              onClick={() => {
-                setStartDateKey('')
-                setEndDateKey('')
-              }}
-            >
-              Clear Dates
-            </Button>
-          )}
         </div>
       </Card>
 
@@ -680,6 +750,28 @@ function KhataPartiesPage() {
             : ''
         }
       />
+
+      {/* Big Mobile Cash In / Cash Out Bottom Bar */}
+      <div className="no-print fixed inset-x-0 bottom-[53px] z-30 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md sm:hidden dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => openQuickModal('you_got')}
+            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
+          >
+            <ArrowDownLeft className="h-5 w-5" />
+            Cash In (+)
+          </button>
+          <button
+            type="button"
+            onClick={() => openQuickModal('you_gave')}
+            className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
+          >
+            <ArrowUpRight className="h-5 w-5" />
+            Cash Out (−)
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

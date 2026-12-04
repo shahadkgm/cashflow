@@ -334,6 +334,7 @@ export function useKhataMutations() {
       amountPaise: number
       dateKey: string
       description: string
+      notes?: string
       syncToCashBook: boolean
     }) => createKhataEntryFn({ data }),
     onSuccess: invalidate,
@@ -347,6 +348,7 @@ export function useKhataMutations() {
       amountPaise: number
       dateKey: string
       description: string
+      notes?: string
       syncToCashBook: boolean
     }) => updateKhataEntryFn({ data }),
     onSuccess: invalidate,

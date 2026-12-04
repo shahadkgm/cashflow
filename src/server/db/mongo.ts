@@ -42,6 +42,7 @@ export interface KhataEntryDoc {
   amountPaise: number
   dateKey: string
   description: string
+  notes?: string
   linkedCashEntryId: ObjectId | null
   createdAt: Date
   updatedAt: Date

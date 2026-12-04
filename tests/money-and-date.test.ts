@@ -15,34 +15,38 @@ import {
   rupeesToPaise,
 } from '@/shared/utils/money'
 
-describe('Money (3-Decimal Milli-Rupee) Precision & INR Formatting', () => {
-  it('converts decimal rupees (up to 3 decimals) to exact integer units without IEEE-754 drift', () => {
-    expect(rupeesToPaise('100.50')).toBe(100500)
-    expect(rupeesToPaise('100.5')).toBe(100500)
-    expect(rupeesToPaise('100.125')).toBe(100125)
-    expect(rupeesToPaise('.125')).toBe(125)
-    expect(rupeesToPaise('.50')).toBe(500)
-    expect(rupeesToPaise('.5')).toBe(500)
-    expect(rupeesToPaise('100.')).toBe(100000)
-    expect(rupeesToPaise('19.99')).toBe(19990)
-    expect(rupeesToPaise('₹ 1,25,000.75')).toBe(125000750)
-    expect(rupeesToPaise('500')).toBe(500000)
-    expect(rupeesToPaise('0.001')).toBe(1)
-    expect(() => rupeesToPaise('10.1234')).toThrow()
+describe('Money (4-Decimal) Precision & INR Formatting', () => {
+  it('converts decimal rupees (up to 4 decimals) to exact integer units without IEEE-754 drift', () => {
+    expect(rupeesToPaise('100.50')).toBe(1005000)
+    expect(rupeesToPaise('100.5')).toBe(1005000)
+    expect(rupeesToPaise('100.125')).toBe(1001250)
+    expect(rupeesToPaise('100.1234')).toBe(1001234)
+    expect(rupeesToPaise('.1234')).toBe(1234)
+    expect(rupeesToPaise('.50')).toBe(5000)
+    expect(rupeesToPaise('.5')).toBe(5000)
+    expect(rupeesToPaise('100.')).toBe(1000000)
+    expect(rupeesToPaise('19.99')).toBe(199900)
+    expect(rupeesToPaise('₹ 1,25,000.75')).toBe(1250007500)
+    expect(rupeesToPaise('500')).toBe(5000000)
+    expect(rupeesToPaise('0.0001')).toBe(1)
+    expect(() => rupeesToPaise('10.12345')).toThrow()
     expect(() => rupeesToPaise('abc')).toThrow()
   })
 
-  it('formats units in Indian numbering system with 2 or 3 decimals', () => {
-    expect(formatINR(125000000)).toBe('₹1,25,000.00')
-    expect(formatINR(100500)).toBe('₹100.50')
-    expect(formatINR(100125)).toBe('₹100.125')
-    expect(formatINR(-500000)).toBe('-₹500.00')
-    expect(formatINR(500000, { showSign: true })).toBe('+₹500.00')
-    expect(paiseToRupeesString(100500)).toBe('100.50')
-    expect(paiseToRupeesString(100125)).toBe('100.125')
-    expect(formatIndianNumberPlain(100000)).toBe('100')
-    expect(formatIndianNumberPlain(100500)).toBe('100.50')
-    expect(formatIndianNumberPlain(100125)).toBe('100.125')
+  it('formats units in Indian numbering system with 2, 3, or 4 decimals', () => {
+    expect(formatINR(1250000000)).toBe('₹1,25,000.00')
+    expect(formatINR(1005000)).toBe('₹100.50')
+    expect(formatINR(1001250)).toBe('₹100.125')
+    expect(formatINR(1001234)).toBe('₹100.1234')
+    expect(formatINR(-5000000)).toBe('-₹500.00')
+    expect(formatINR(5000000, { showSign: true })).toBe('+₹500.00')
+    expect(paiseToRupeesString(1005000)).toBe('100.50')
+    expect(paiseToRupeesString(1001250)).toBe('100.125')
+    expect(paiseToRupeesString(1001234)).toBe('100.1234')
+    expect(formatIndianNumberPlain(1000000)).toBe('100')
+    expect(formatIndianNumberPlain(1005000)).toBe('100.50')
+    expect(formatIndianNumberPlain(1001250)).toBe('100.125')
+    expect(formatIndianNumberPlain(1001234)).toBe('100.1234')
   })
 })
 

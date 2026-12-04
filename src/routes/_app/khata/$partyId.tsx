@@ -4,6 +4,8 @@ import {
   ArrowDownLeft,
   ArrowLeft,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Edit2,
   Eye,
@@ -38,7 +40,12 @@ import {
   useKhataMutations,
 } from '@/client/queries/financeQueries'
 import type { KhataEntryDTO, KhataEntryType } from '@/shared/types/finance'
-import { formatDateTimeIST, formatDisplayDate } from '@/shared/utils/date'
+import {
+  addDaysToDateKey,
+  formatDateTimeIST,
+  formatDisplayDate,
+  getTodayISTDateKey,
+} from '@/shared/utils/date'
 import { formatINR, paiseToRupeesString } from '@/shared/utils/money'
 
 export const Route = createFileRoute('/_app/khata/$partyId')({
@@ -47,9 +54,10 @@ export const Route = createFileRoute('/_app/khata/$partyId')({
 
 function PartyLedgerDetailPage() {
   const { partyId } = Route.useParams()
+  const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
-  const [startDateKey, setStartDateKey] = useState('')
-  const [endDateKey, setEndDateKey] = useState('')
+  const [startDateKey, setStartDateKey] = useState(todayKey)
+  const [endDateKey, setEndDateKey] = useState(todayKey)
   const [entryModalOpen, setEntryModalOpen] = useState(false)
   const [entryDefaultType, setEntryDefaultType] = useState<KhataEntryType>('you_gave')
   const [editingEntry, setEditingEntry] = useState<KhataEntryDTO | null>(null)
@@ -80,7 +88,34 @@ function PartyLedgerDetailPage() {
   }
 
   const { party, entries } = ledgerQuery.data
-  const net = party.netBalancePaise
+  const hasDateFilter = Boolean(startDateKey || endDateKey)
+  const isTodayMode = startDateKey === todayKey && endDateKey === todayKey
+  const isAllTimeMode = !startDateKey && !endDateKey
+  const periodCashInPaise = entries
+    .filter((e) => e.type === 'you_got')
+    .reduce((sum, e) => sum + e.amountPaise, 0)
+  const periodCashOutPaise = entries
+    .filter((e) => e.type === 'you_gave')
+    .reduce((sum, e) => sum + e.amountPaise, 0)
+  const displayCashInPaise = hasDateFilter ? periodCashInPaise : party.totalYouGotPaise
+  const displayCashOutPaise = hasDateFilter ? periodCashOutPaise : party.totalYouGavePaise
+  const net = hasDateFilter
+    ? periodCashInPaise - periodCashOutPaise
+    : party.netBalancePaise
+  const dateScopeLabel = isTodayMode
+    ? `Today (${formatDisplayDate(todayKey)})`
+    : isAllTimeMode
+      ? 'All time'
+      : startDateKey && startDateKey === endDateKey
+        ? formatDisplayDate(startDateKey)
+        : `${startDateKey ? formatDisplayDate(startDateKey) : 'Start'} – ${endDateKey ? formatDisplayDate(endDateKey) : 'Now'}`
+
+  const shiftDay = (delta: number) => {
+    const base = startDateKey || endDateKey || todayKey
+    const next = addDaysToDateKey(base, delta)
+    setStartDateKey(next)
+    setEndDateKey(next)
+  }
 
   const handleExportCsv = () => {
     const orderedChronological = [...entries].reverse()
@@ -91,6 +126,7 @@ function PartyLedgerDetailPage() {
         'Type',
         'Amount (INR)',
         'Note',
+        'Description',
         'Running Balance (INR)',
       ],
       orderedChronological.map((e) => [
@@ -98,6 +134,7 @@ function PartyLedgerDetailPage() {
         e.type === 'you_got' ? 'Cash In' : 'Cash Out',
         paiseToRupeesString(e.amountPaise),
         e.description,
+        e.notes ?? '',
         paiseToRupeesString(e.runningBalancePaise ?? 0),
       ]),
     )
@@ -217,16 +254,20 @@ function PartyLedgerDetailPage() {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="text-[11px] text-slate-500">Opening Balance</div>
+              <div className="text-[11px] text-slate-500">All-Time Balance</div>
               <div
                 className={`mt-1 text-sm font-semibold tabular-nums ${
-                  party.openingBalancePaise === 0
-                    ? 'text-slate-600'
-                    : party.openingBalanceDirection === 'you_got'
-                      ? 'text-emerald-600'
-                      : 'text-rose-600'
+                  party.netBalancePaise > 0
+                    ? 'text-emerald-600'
+                    : party.netBalancePaise < 0
+                      ? 'text-rose-600'
+                      : 'text-slate-600'
                 }`}
               >
+                {formatINR(party.netBalancePaise, { showSign: true })}
+              </div>
+              <div className="text-[10px] text-slate-400">
+                Opening:{' '}
                 {party.openingBalancePaise === 0
                   ? formatINR(0)
                   : formatINR(
@@ -236,23 +277,24 @@ function PartyLedgerDetailPage() {
                       { showSign: true },
                     )}
               </div>
-              <div className="text-[10px] text-slate-400">
-                {party.openingBalanceDirection === 'you_got'
-                  ? 'Cash In'
-                  : 'Cash Out'}
-              </div>
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="text-[11px] text-slate-500">Total Cash In</div>
+              <div className="text-[11px] text-slate-500">
+                {isAllTimeMode ? 'Total Cash In' : 'Cash In'}
+              </div>
               <div className="mt-1 text-sm font-semibold text-emerald-600 tabular-nums">
-                {formatINR(party.totalYouGotPaise)}
+                {formatINR(displayCashInPaise)}
               </div>
+              <div className="text-[10px] text-slate-400">{dateScopeLabel}</div>
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="text-[11px] text-slate-500">Total Cash Out</div>
-              <div className="mt-1 text-sm font-semibold text-rose-600 tabular-nums">
-                {formatINR(party.totalYouGavePaise)}
+              <div className="text-[11px] text-slate-500">
+                {isAllTimeMode ? 'Total Cash Out' : 'Cash Out'}
               </div>
+              <div className="mt-1 text-sm font-semibold text-rose-600 tabular-nums">
+                {formatINR(displayCashOutPaise)}
+              </div>
+              <div className="text-[10px] text-slate-400">{dateScopeLabel}</div>
             </div>
             <div
               className={`rounded-xl border p-3 ${
@@ -291,6 +333,57 @@ function PartyLedgerDetailPage() {
 
       {/* Filters */}
       <Card className="no-print p-4">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-slate-500">Daily / Range:</span>
+          <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => {
+                setStartDateKey(todayKey)
+                setEndDateKey(todayKey)
+              }}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                isTodayMode
+                  ? 'bg-[#5537EE] text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStartDateKey('')
+                setEndDateKey('')
+              }}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                isAllTimeMode
+                  ? 'bg-[#5537EE] text-white'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+              }`}
+            >
+              All Time
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => shiftDay(-1)}
+            title="Previous day"
+            aria-label="Previous day"
+            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => shiftDay(1)}
+            title="Next day"
+            aria-label="Next day"
+            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -369,6 +462,11 @@ function PartyLedgerDetailPage() {
                           <div className="mt-0.5 font-medium text-sm text-slate-900 dark:text-slate-100">
                             {entry.description || '—'}
                           </div>
+                          {entry.notes && (
+                            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                              {entry.notes}
+                            </div>
+                          )}
                         </div>
                         <div className="text-right shrink-0">
                           <div
@@ -463,6 +561,11 @@ function PartyLedgerDetailPage() {
                           <div className="font-medium text-slate-900 dark:text-slate-100">
                             {entry.description || '—'}
                           </div>
+                          {entry.notes && (
+                            <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                              {entry.notes}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3.5 text-right font-semibold tabular-nums text-emerald-600">
                           {entry.type === 'you_got'
@@ -565,6 +668,10 @@ function PartyLedgerDetailPage() {
               value={viewingEntry.description || '—'}
             />
             <DetailRow
+              label="Description"
+              value={viewingEntry.notes || '—'}
+            />
+            <DetailRow
               label="Created At"
               value={formatDateTimeIST(viewingEntry.createdAt)}
             />
@@ -581,6 +688,36 @@ function PartyLedgerDetailPage() {
         confirmLabel="Reverse Entry"
         message="Deleting this Khata entry will also remove any linked CashBook entry and recalculate the party balance."
       />
+
+      {/* Big Mobile Cash In / Cash Out Bottom Bar */}
+      <div className="no-print fixed inset-x-0 bottom-[53px] z-30 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md sm:hidden dark:border-slate-800 dark:bg-slate-900/95">
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingEntry(null)
+              setEntryDefaultType('you_got')
+              setEntryModalOpen(true)
+            }}
+            className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
+          >
+            <ArrowDownLeft className="h-5 w-5" />
+            Cash In (+)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingEntry(null)
+              setEntryDefaultType('you_gave')
+              setEntryModalOpen(true)
+            }}
+            className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
+          >
+            <ArrowUpRight className="h-5 w-5" />
+            Cash Out (−)
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

@@ -60,6 +60,7 @@ export interface KhataEntryDTO {
   amountPaise: number
   dateKey: string
   description: string
+  notes: string
   linkedCashEntryId: string | null
   runningBalancePaise?: number
   createdAt: string

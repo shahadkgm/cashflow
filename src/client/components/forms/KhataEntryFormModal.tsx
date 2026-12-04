@@ -17,6 +17,7 @@ import {
   FieldLabel,
   InputField,
   SelectField,
+  TextareaField,
 } from '../ui/FormControls'
 import { Modal } from '../ui/Modal'
 
@@ -45,6 +46,7 @@ export function KhataEntryFormModal({
   const [amountRupees, setAmountRupees] = useState('')
   const [dateKey, setDateKey] = useState(getTodayISTDateKey())
   const [description, setDescription] = useState('')
+  const [notes, setNotes] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const [optionMode, setOptionMode] = useState<'idle' | 'add' | 'edit'>('idle')
@@ -64,12 +66,14 @@ export function KhataEntryFormModal({
       setAmountRupees(paiseToRupeesString(editingEntry.amountPaise))
       setDateKey(editingEntry.dateKey)
       setDescription(editingEntry.description)
+      setNotes(editingEntry.notes ?? '')
     } else {
       setPartyId(fixedPartyId ?? parties[0]?.id ?? '')
       setType(defaultType)
       setAmountRupees('')
       setDateKey(getTodayISTDateKey())
       setDescription(noteOptions[0]?.label ?? '')
+      setNotes('')
     }
   }, [open, editingEntry, fixedPartyId, defaultType])
 
@@ -164,6 +168,7 @@ export function KhataEntryFormModal({
           amountPaise: paise,
           dateKey,
           description: description.trim(),
+          notes: notes.trim(),
           syncToCashBook: false,
         })
         toast.success('Entry updated')
@@ -174,6 +179,7 @@ export function KhataEntryFormModal({
           amountPaise: paise,
           dateKey,
           description: description.trim(),
+          notes: notes.trim(),
           syncToCashBook: false,
         })
         toast.success(
@@ -250,7 +256,7 @@ export function KhataEntryFormModal({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AmountInputField
             id="khata-amount"
-            label="Amount (up to 3 decimals)"
+            label="Amount (up to 4 decimals)"
             required
             value={amountRupees}
             onChange={(e) => setAmountRupees(e.target.value)}
@@ -268,7 +274,7 @@ export function KhataEntryFormModal({
         {/* Dropdown with Add / Edit / Delete options */}
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <FieldLabel label="Note / Description" required htmlFor="khata-note-select" />
+            <FieldLabel label="Note" required htmlFor="khata-note-select" />
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -366,6 +372,14 @@ export function KhataEntryFormModal({
             </div>
           )}
         </div>
+
+        <TextareaField
+          id="khata-entry-notes"
+          label="Description (Optional)"
+          placeholder="Write any extra details or remarks..."
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+        />
 
         <div className="flex justify-end gap-2.5 pt-2">
           <Button variant="outline" onClick={onClose} disabled={isPending}>

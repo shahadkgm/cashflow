@@ -114,7 +114,9 @@ export function downloadPartyLedgerPdf(params: {
     else filteredPaidPaise += entry.amountPaise
 
     const dateText = `${formatPdfDate(entry.dateKey)}\n${formatTimeIST(entry.createdAt)}`
-    const noteText = entry.description || '—'
+    const noteText = entry.notes
+      ? `${entry.description || '—'}\n${entry.notes}`
+      : entry.description || '—'
 
     return [
       String(index + 1),

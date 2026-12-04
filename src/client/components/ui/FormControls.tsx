@@ -97,7 +97,7 @@ export function AmountInputField({
           id={id}
           type="text"
           inputMode="decimal"
-          placeholder="0.000"
+          placeholder="0.0000"
           className={`${BASE_INPUT_CLASSES} pl-7 tabular-nums font-medium ${error ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15' : ''}`}
           {...rest}
         />
