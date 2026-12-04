@@ -186,7 +186,9 @@ function KhataPartiesPage() {
             {isAllTimeMode ? 'Total Cash In' : 'Cash In'}
           </div>
           <div className="mt-1.5 text-xl font-bold text-emerald-600 tabular-nums">
-            {formatINR(data.totalCashInPaise)}
+            {formatINR(data.totalCashInPaise, {
+              minDecimals: data.maxDecimalPlaces,
+            })}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
             {dateScopeLabel}
@@ -197,7 +199,9 @@ function KhataPartiesPage() {
             {isAllTimeMode ? 'Total Cash Out' : 'Cash Out'}
           </div>
           <div className="mt-1.5 text-xl font-bold text-rose-600 tabular-nums">
-            {formatINR(data.totalCashOutPaise)}
+            {formatINR(data.totalCashOutPaise, {
+              minDecimals: data.maxDecimalPlaces,
+            })}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
             {dateScopeLabel}
@@ -212,7 +216,10 @@ function KhataPartiesPage() {
               data.netCashBalancePaise >= 0 ? 'text-emerald-600' : 'text-rose-600'
             }`}
           >
-            {formatINR(data.netCashBalancePaise, { showSign: true })}
+            {formatINR(data.netCashBalancePaise, {
+              showSign: true,
+              minDecimals: data.maxDecimalPlaces,
+            })}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
             {data.netCashBalancePaise > 0
@@ -412,7 +419,10 @@ function KhataPartiesPage() {
                                   : 'text-slate-500'
                             }`}
                           >
-                            {formatINR(party.netBalancePaise, { showSign: true })}
+                            {formatINR(party.netBalancePaise, {
+                              showSign: true,
+                              minDecimals: party.maxDecimalPlaces,
+                            })}
                           </div>
                           <div className="text-[10px] text-slate-400">
                             {isPositive ? 'Advance' : isNegative ? 'Due' : 'Settled'}
@@ -424,13 +434,17 @@ function KhataPartiesPage() {
                         <div>
                           <div className="text-[10px] text-slate-400">Cash In</div>
                           <div className="font-semibold tabular-nums text-emerald-600">
-                            {formatINR(party.totalYouGotPaise)}
+                            {formatINR(party.totalYouGotPaise, {
+                              minDecimals: party.maxDecimalPlaces,
+                            })}
                           </div>
                         </div>
                         <div className="text-right">
                           <div className="text-[10px] text-slate-400">Cash Out</div>
                           <div className="font-semibold tabular-nums text-rose-600">
-                            {formatINR(party.totalYouGavePaise)}
+                            {formatINR(party.totalYouGavePaise, {
+                              minDecimals: party.maxDecimalPlaces,
+                            })}
                           </div>
                         </div>
                       </div>
@@ -537,10 +551,14 @@ function KhataPartiesPage() {
                           </Badge>
                         </td>
                         <td className="py-3.5 text-right tabular-nums text-emerald-600">
-                          {formatINR(party.totalYouGotPaise)}
+                          {formatINR(party.totalYouGotPaise, {
+                            minDecimals: party.maxDecimalPlaces,
+                          })}
                         </td>
                         <td className="py-3.5 text-right tabular-nums text-rose-600">
-                          {formatINR(party.totalYouGavePaise)}
+                          {formatINR(party.totalYouGavePaise, {
+                            minDecimals: party.maxDecimalPlaces,
+                          })}
                         </td>
                         <td className="py-3.5 text-right">
                           <div
@@ -552,7 +570,10 @@ function KhataPartiesPage() {
                                   : 'text-slate-500'
                             }`}
                           >
-                            {formatINR(party.netBalancePaise, { showSign: true })}
+                            {formatINR(party.netBalancePaise, {
+                              showSign: true,
+                              minDecimals: party.maxDecimalPlaces,
+                            })}
                           </div>
                           <div className="text-[10px] text-slate-400">
                             {isPositive

@@ -57,6 +57,7 @@ export function buildPartySummary(
     netBalancePaise,
     lastTransactionDateKey: agg?.lastTransactionDateKey ?? null,
     entryCount: agg?.entryCount ?? 0,
+    maxDecimalPlaces: agg?.maxDecimalPlaces ?? 2,
   }
 }
 
@@ -65,6 +66,7 @@ export interface PartyPortfolioSummary {
   totalCashInPaise: number
   totalCashOutPaise: number
   netCashBalancePaise: number
+  maxDecimalPlaces: number
   totalReceivablePaise: number
   totalPayablePaise: number
   customerReceivablePaise: number
@@ -104,12 +106,14 @@ export const partyService = {
 
     let totalCashInPaise = 0
     let totalCashOutPaise = 0
+    let maxDecimalPlaces = 2
     let totalReceivablePaise = 0
     let totalPayablePaise = 0
     let customerReceivablePaise = 0
     let supplierPayablePaise = 0
 
     for (const party of activeParties) {
+      maxDecimalPlaces = Math.max(maxDecimalPlaces, party.maxDecimalPlaces ?? 2)
       totalCashInPaise +=
         party.totalYouGotPaise +
         (!hasDateFilter && party.openingBalanceDirection === 'you_got'
@@ -143,6 +147,7 @@ export const partyService = {
       totalCashInPaise,
       totalCashOutPaise,
       netCashBalancePaise,
+      maxDecimalPlaces,
       totalReceivablePaise,
       totalPayablePaise,
       customerReceivablePaise,

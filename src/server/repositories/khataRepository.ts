@@ -8,6 +8,7 @@ export interface PartyLedgerAggregate {
   totalYouGotPaise: number
   lastTransactionDateKey: string | null
   entryCount: number
+  maxDecimalPlaces?: number
 }
 
 export const khataRepository = {
@@ -71,6 +72,7 @@ export const khataRepository = {
         totalYouGotPaise: number
         lastTransactionDateKey: string | null
         entryCount: number
+        maxDecimalPlaces: number
       }>([
         { $match: matchStage },
         {
@@ -84,6 +86,7 @@ export const khataRepository = {
             },
             lastTransactionDateKey: { $max: '$dateKey' },
             entryCount: { $sum: 1 },
+            maxDecimalPlaces: { $max: { $ifNull: ['$decimalPlaces', 2] } },
           },
         },
       ])
@@ -97,6 +100,7 @@ export const khataRepository = {
         totalYouGotPaise: row.totalYouGotPaise,
         lastTransactionDateKey: row.lastTransactionDateKey,
         entryCount: row.entryCount,
+        maxDecimalPlaces: row.maxDecimalPlaces ?? 2,
       })
     }
     return map

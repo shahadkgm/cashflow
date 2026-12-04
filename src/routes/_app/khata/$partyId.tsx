@@ -102,6 +102,23 @@ function PartyLedgerDetailPage() {
   const net = hasDateFilter
     ? periodCashInPaise - periodCashOutPaise
     : party.netBalancePaise
+  const periodDecimals = entries.reduce(
+    (max, e) => Math.max(max, e.decimalPlaces ?? 2),
+    2,
+  )
+  const overallDecimals = Math.max(party.maxDecimalPlaces ?? 2, periodDecimals)
+  const cashInDecimals = hasDateFilter
+    ? entries
+        .filter((e) => e.type === 'you_got')
+        .reduce((max, e) => Math.max(max, e.decimalPlaces ?? 2), 2)
+    : overallDecimals
+  const cashOutDecimals = hasDateFilter
+    ? entries
+        .filter((e) => e.type === 'you_gave')
+        .reduce((max, e) => Math.max(max, e.decimalPlaces ?? 2), 2)
+    : overallDecimals
+  const balanceDecimals = hasDateFilter ? periodDecimals : overallDecimals
+
   const dateScopeLabel = isTodayMode
     ? `Today (${formatDisplayDate(todayKey)})`
     : isAllTimeMode
@@ -264,7 +281,10 @@ function PartyLedgerDetailPage() {
                       : 'text-slate-600'
                 }`}
               >
-                {formatINR(party.netBalancePaise, { showSign: true })}
+                {formatINR(party.netBalancePaise, {
+                  showSign: true,
+                  minDecimals: overallDecimals,
+                })}
               </div>
               <div className="text-[10px] text-slate-400">
                 Opening:{' '}
@@ -283,7 +303,7 @@ function PartyLedgerDetailPage() {
                 {isAllTimeMode ? 'Total Cash In' : 'Cash In'}
               </div>
               <div className="mt-1 text-sm font-semibold text-emerald-600 tabular-nums">
-                {formatINR(displayCashInPaise)}
+                {formatINR(displayCashInPaise, { minDecimals: cashInDecimals })}
               </div>
               <div className="text-[10px] text-slate-400">{dateScopeLabel}</div>
             </div>
@@ -292,7 +312,7 @@ function PartyLedgerDetailPage() {
                 {isAllTimeMode ? 'Total Cash Out' : 'Cash Out'}
               </div>
               <div className="mt-1 text-sm font-semibold text-rose-600 tabular-nums">
-                {formatINR(displayCashOutPaise)}
+                {formatINR(displayCashOutPaise, { minDecimals: cashOutDecimals })}
               </div>
               <div className="text-[10px] text-slate-400">{dateScopeLabel}</div>
             </div>
@@ -317,7 +337,7 @@ function PartyLedgerDetailPage() {
                       : 'text-slate-600'
                 }`}
               >
-                {formatINR(net, { showSign: true })}
+                {formatINR(net, { showSign: true, minDecimals: balanceDecimals })}
               </div>
               <div className="text-[10px] font-medium text-slate-500">
                 {net > 0
@@ -497,7 +517,10 @@ function PartyLedgerDetailPage() {
                                   : 'text-slate-500'
                             }`}
                           >
-                            {formatINR(rb, { showSign: true })}
+                            {formatINR(rb, {
+                              showSign: true,
+                              minDecimals: overallDecimals,
+                            })}
                           </span>
                           <span className="ml-1 text-[10px] text-slate-400">
                             ({rb > 0 ? 'Advance' : rb < 0 ? 'Due' : 'Settled'})
@@ -593,7 +616,10 @@ function PartyLedgerDetailPage() {
                                   : 'text-slate-500'
                             }`}
                           >
-                            {formatINR(rb, { showSign: true })}
+                            {formatINR(rb, {
+                              showSign: true,
+                              minDecimals: overallDecimals,
+                            })}
                           </div>
                           <div className="text-[10px] text-slate-400">
                             {rb > 0 ? 'Advance' : rb < 0 ? 'Due' : 'Settled'}
