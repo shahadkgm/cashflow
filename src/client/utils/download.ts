@@ -107,13 +107,23 @@ export function downloadPartyLedgerPdf(params: {
 
   let filteredReceivedPaise = 0
   let filteredPaidPaise = 0
+  let maxDecimals = party.maxDecimalPlaces ?? 2
+  let cashInDecimals = 2
+  let cashOutDecimals = 2
 
   const bodyRows = chronological.map((entry, index) => {
+    const entryDecimals = entry.decimalPlaces ?? 2
+    maxDecimals = Math.max(maxDecimals, entryDecimals)
     const isReceived = entry.type === 'you_got'
-    if (isReceived) filteredReceivedPaise += entry.amountPaise
-    else filteredPaidPaise += entry.amountPaise
+    if (isReceived) {
+      filteredReceivedPaise += entry.amountPaise
+      cashInDecimals = Math.max(cashInDecimals, entryDecimals)
+    } else {
+      filteredPaidPaise += entry.amountPaise
+      cashOutDecimals = Math.max(cashOutDecimals, entryDecimals)
+    }
 
-    const dateText = `${formatPdfDate(entry.dateKey)}\n${formatTimeIST(entry.createdAt)}`
+    const dateText = formatPdfDate(entry.dateKey)
     const noteText = entry.notes
       ? `${entry.description || '—'}\n${entry.notes}`
       : entry.description || '—'
@@ -159,11 +169,11 @@ export function downloadPartyLedgerPdf(params: {
       halign: 'center',
     },
     columnStyles: {
-      0: { cellWidth: 12, halign: 'center' },
-      1: { cellWidth: 32, halign: 'center' },
-      2: { cellWidth: 'auto', halign: 'center' },
-      3: { cellWidth: 32, halign: 'right', fillColor: GREEN_FILL },
-      4: { cellWidth: 32, halign: 'right', fillColor: RED_FILL },
+      0: { cellWidth: 10, halign: 'center' },
+      1: { cellWidth: 28, halign: 'center' },
+      2: { cellWidth: 54, halign: 'left', fontSize: 8 },
+      3: { cellWidth: 45, halign: 'right', fillColor: GREEN_FILL },
+      4: { cellWidth: 45, halign: 'right', fillColor: RED_FILL },
     },
     didParseCell: (data) => {
       if (data.section === 'head' && data.column.index === 3) {
@@ -207,21 +217,34 @@ export function downloadPartyLedgerPdf(params: {
     margin: { left: marginX, right: marginX },
     theme: 'grid',
     body: [
-      ['Total Cash In', formatIndianNumberPlain(filteredReceivedPaise)],
-      ['Total Cash Out', formatIndianNumberPlain(filteredPaidPaise)],
+      [
+        'Total Cash In',
+        formatIndianNumberPlain(filteredReceivedPaise, {
+          minDecimals: cashInDecimals,
+        }),
+      ],
+      [
+        'Total Cash Out',
+        formatIndianNumberPlain(filteredPaidPaise, {
+          minDecimals: cashOutDecimals,
+        }),
+      ],
       [
         'Cash In - Cash Out',
-        formatIndianNumberPlain(periodNet),
+        formatIndianNumberPlain(periodNet, { minDecimals: maxDecimals }),
       ],
       [
         'Previous Balance',
         formatIndianNumberPlain(
           startDateKey ? previousBalancePaise : openingSigned,
+          { minDecimals: maxDecimals },
         ),
       ],
       [
         'Balance',
-        `${formatIndianNumberPlain(Math.abs(netBalancePaise))}${balanceSuffix}`,
+        `${formatIndianNumberPlain(Math.abs(netBalancePaise), {
+          minDecimals: maxDecimals,
+        })}${balanceSuffix}`,
       ],
     ],
     styles: {
@@ -637,9 +660,15 @@ export function downloadFinancialReportPdf(report: ReportsOverviewDTO): void {
         String(idx + 1),
         p.name,
         p.type.toUpperCase(),
-        formatIndianNumberPlain(p.totalYouGotPaise),
-        formatIndianNumberPlain(p.totalYouGavePaise),
-        formatIndianNumberPlain(p.netBalancePaise),
+        formatIndianNumberPlain(p.totalYouGotPaise, {
+          minDecimals: p.maxDecimalPlaces,
+        }),
+        formatIndianNumberPlain(p.totalYouGavePaise, {
+          minDecimals: p.maxDecimalPlaces,
+        }),
+        formatIndianNumberPlain(p.netBalancePaise, {
+          minDecimals: p.maxDecimalPlaces,
+        }),
       ]),
       styles: {
         font: 'helvetica',
