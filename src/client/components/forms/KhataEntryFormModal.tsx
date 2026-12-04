@@ -254,26 +254,30 @@ export function KhataEntryFormModal({
         )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <AmountInputField
-            id="khata-amount"
-            label="Amount (up to 4 decimals)"
-            required
-            value={amountRupees}
-            onChange={(e) => setAmountRupees(e.target.value)}
-          />
-          <InputField
-            id="khata-date"
-            label="Date"
-            type="date"
-            required
-            value={dateKey}
-            onChange={(e) => setDateKey(e.target.value)}
-          />
+          <div className="min-w-0">
+            <AmountInputField
+              id="khata-amount"
+              label="Amount (up to 4 decimals)"
+              required
+              value={amountRupees}
+              onChange={(e) => setAmountRupees(e.target.value)}
+            />
+          </div>
+          <div className="min-w-0">
+            <InputField
+              id="khata-date"
+              label="Date"
+              type="date"
+              required
+              value={dateKey}
+              onChange={(e) => setDateKey(e.target.value)}
+            />
+          </div>
         </div>
 
         {/* Dropdown with Add / Edit / Delete options */}
         <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
             <FieldLabel label="Note" required htmlFor="khata-note-select" />
             <div className="flex items-center gap-1">
               <button
@@ -381,7 +385,7 @@ export function KhataEntryFormModal({
           onChange={(e) => setNotes(e.target.value)}
         />
 
-        <div className="flex justify-end gap-2.5 pt-2">
+        <div className="flex flex-wrap justify-end gap-2.5 pt-2">
           <Button variant="outline" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
