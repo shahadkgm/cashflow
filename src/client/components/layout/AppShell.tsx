@@ -16,7 +16,7 @@ import {
   // Wallet,
   X,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useLogoutMutation } from '@/client/queries/financeQueries'
 import { useUIStore } from '@/client/store/uiStore'
@@ -131,6 +131,34 @@ export function AppShell({
   const isActive = (item: NavItem) => {
     if (item.to === '/') return pathname === '/'
     return pathname === item.to || pathname.startsWith(`${item.matchPrefix ?? item.to}/`)
+  }
+
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+  } | null>(null)
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault()
+      setInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+        },
+      )
+    }
+    window.addEventListener('beforeinstallprompt', handler)
+    return () => window.removeEventListener('beforeinstallprompt', handler)
+  }, [])
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    const choice = await installPrompt.userChoice
+    if (choice.outcome === 'accepted') {
+      setInstallPrompt(null)
+    }
   }
 
   const handleLogout = async () => {
@@ -276,6 +304,15 @@ export function AppShell({
             </div>
 
             <div className="flex items-center gap-2">
+              {installPrompt && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleInstallApp}
+                >
+                  Install App
+                </Button>
+              )}
               <button
                 type="button"
                 onClick={toggleTheme}
