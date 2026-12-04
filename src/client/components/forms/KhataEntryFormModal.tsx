@@ -10,7 +10,11 @@ import {
 } from '@/client/queries/financeQueries'
 import type { KhataEntryDTO, KhataEntryType } from '@/shared/types/finance'
 import { getTodayISTDateKey } from '@/shared/utils/date'
-import { paiseToRupeesString, rupeesToPaise } from '@/shared/utils/money'
+import {
+  getInputDecimalPlaces,
+  paiseToRupeesString,
+  rupeesToPaise,
+} from '@/shared/utils/money'
 import { Button } from '../ui/Button'
 import {
   AmountInputField,
@@ -63,7 +67,12 @@ export function KhataEntryFormModal({
     if (editingEntry) {
       setPartyId(editingEntry.partyId)
       setType(editingEntry.type)
-      setAmountRupees(paiseToRupeesString(editingEntry.amountPaise))
+      setAmountRupees(
+        paiseToRupeesString(
+          editingEntry.amountPaise,
+          editingEntry.decimalPlaces,
+        ),
+      )
       setDateKey(editingEntry.dateKey)
       setDescription(editingEntry.description)
       setNotes(editingEntry.notes ?? '')
@@ -159,6 +168,7 @@ export function KhataEntryFormModal({
       return
     }
 
+    const decimalPlaces = getInputDecimalPlaces(amountRupees)
     try {
       if (editingEntry) {
         await updateEntry.mutateAsync({
@@ -166,6 +176,7 @@ export function KhataEntryFormModal({
           partyId,
           type,
           amountPaise: paise,
+          decimalPlaces,
           dateKey,
           description: description.trim(),
           notes: notes.trim(),
@@ -177,6 +188,7 @@ export function KhataEntryFormModal({
           partyId,
           type,
           amountPaise: paise,
+          decimalPlaces,
           dateKey,
           description: description.trim(),
           notes: notes.trim(),

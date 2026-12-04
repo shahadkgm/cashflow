@@ -40,6 +40,7 @@ export interface KhataEntryDoc {
   partyId: ObjectId
   type: KhataEntryType
   amountPaise: number
+  decimalPlaces?: number
   dateKey: string
   description: string
   notes?: string

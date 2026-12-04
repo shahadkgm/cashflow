@@ -58,6 +58,7 @@ export interface KhataEntryDTO {
   partyType?: PartyType
   type: KhataEntryType
   amountPaise: number
+  decimalPlaces?: number
   dateKey: string
   description: string
   notes: string

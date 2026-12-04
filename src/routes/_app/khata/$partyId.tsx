@@ -132,7 +132,7 @@ function PartyLedgerDetailPage() {
       orderedChronological.map((e) => [
         e.dateKey,
         e.type === 'you_got' ? 'Cash In' : 'Cash Out',
-        paiseToRupeesString(e.amountPaise),
+        paiseToRupeesString(e.amountPaise, e.decimalPlaces),
         e.description,
         e.notes ?? '',
         paiseToRupeesString(e.runningBalancePaise ?? 0),
@@ -475,7 +475,9 @@ function PartyLedgerDetailPage() {
                             }`}
                           >
                             {isCashIn ? '+' : '−'}
-                            {formatINR(entry.amountPaise)}
+                            {formatINR(entry.amountPaise, {
+                              minDecimals: entry.decimalPlaces,
+                            })}
                           </div>
                           <div className="text-[10px] font-medium text-slate-400">
                             {isCashIn ? 'Cash In' : 'Cash Out'}
@@ -569,12 +571,16 @@ function PartyLedgerDetailPage() {
                         </td>
                         <td className="py-3.5 text-right font-semibold tabular-nums text-emerald-600">
                           {entry.type === 'you_got'
-                            ? formatINR(entry.amountPaise)
+                            ? formatINR(entry.amountPaise, {
+                                minDecimals: entry.decimalPlaces,
+                              })
                             : '—'}
                         </td>
                         <td className="py-3.5 text-right font-semibold tabular-nums text-rose-600">
                           {entry.type === 'you_gave'
-                            ? formatINR(entry.amountPaise)
+                            ? formatINR(entry.amountPaise, {
+                                minDecimals: entry.decimalPlaces,
+                              })
                             : '—'}
                         </td>
                         <td className="py-3.5 text-right tabular-nums">
@@ -657,7 +663,9 @@ function PartyLedgerDetailPage() {
             />
             <DetailRow
               label="Amount"
-              value={formatINR(viewingEntry.amountPaise)}
+              value={formatINR(viewingEntry.amountPaise, {
+                minDecimals: viewingEntry.decimalPlaces,
+              })}
             />
             <DetailRow
               label="Transaction Date"

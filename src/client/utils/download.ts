@@ -122,8 +122,16 @@ export function downloadPartyLedgerPdf(params: {
       String(index + 1),
       dateText,
       noteText,
-      isReceived ? formatIndianNumberPlain(entry.amountPaise) : '',
-      !isReceived ? formatIndianNumberPlain(entry.amountPaise) : '',
+      isReceived
+        ? formatIndianNumberPlain(entry.amountPaise, {
+            minDecimals: entry.decimalPlaces,
+          })
+        : '',
+      !isReceived
+        ? formatIndianNumberPlain(entry.amountPaise, {
+            minDecimals: entry.decimalPlaces,
+          })
+        : '',
     ]
   })
 

@@ -78,6 +78,7 @@ export const khataService = {
       partyId: ObjectId
       type: KhataEntryType
       amountPaise: number
+      decimalPlaces?: number
       dateKey: string
       description: string
       notes?: string
@@ -93,6 +94,7 @@ export const khataService = {
       partyId: input.partyId,
       type: input.type,
       amountPaise: input.amountPaise,
+      decimalPlaces: input.decimalPlaces,
       dateKey: input.dateKey,
       description: input.description,
       notes: input.notes ?? '',
@@ -154,6 +156,7 @@ export const khataService = {
       partyId: ObjectId
       type: KhataEntryType
       amountPaise: number
+      decimalPlaces?: number
       dateKey: string
       description: string
       notes?: string
@@ -232,6 +235,7 @@ export const khataService = {
       partyId: input.partyId,
       type: input.type,
       amountPaise: input.amountPaise,
+      decimalPlaces: input.decimalPlaces,
       dateKey: input.dateKey,
       description: input.description,
       notes: input.notes ?? '',

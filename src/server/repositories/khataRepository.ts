@@ -108,6 +108,7 @@ export const khataRepository = {
       partyId: ObjectId
       type: KhataEntryType
       amountPaise: number
+      decimalPlaces?: number
       dateKey: string
       description: string
       notes?: string
@@ -122,6 +123,7 @@ export const khataRepository = {
       partyId: input.partyId,
       type: input.type,
       amountPaise: input.amountPaise,
+      ...(input.decimalPlaces !== undefined ? { decimalPlaces: input.decimalPlaces } : {}),
       dateKey: input.dateKey,
       description: input.description.trim(),
       notes: input.notes?.trim() ?? '',
@@ -140,6 +142,7 @@ export const khataRepository = {
       partyId: ObjectId
       type: KhataEntryType
       amountPaise: number
+      decimalPlaces?: number
       dateKey: string
       description: string
       notes?: string
@@ -154,6 +157,7 @@ export const khataRepository = {
           partyId: input.partyId,
           type: input.type,
           amountPaise: input.amountPaise,
+          ...(input.decimalPlaces !== undefined ? { decimalPlaces: input.decimalPlaces } : {}),
           dateKey: input.dateKey,
           description: input.description.trim(),
           notes: input.notes?.trim() ?? '',

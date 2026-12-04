@@ -11,6 +11,7 @@ import {
 import {
   formatIndianNumberPlain,
   formatINR,
+  getInputDecimalPlaces,
   paiseToRupeesString,
   rupeesToPaise,
 } from '@/shared/utils/money'
@@ -47,6 +48,14 @@ describe('Money (4-Decimal) Precision & INR Formatting', () => {
     expect(formatIndianNumberPlain(1005000)).toBe('100.50')
     expect(formatIndianNumberPlain(1001250)).toBe('100.125')
     expect(formatIndianNumberPlain(1001234)).toBe('100.1234')
+    expect(getInputDecimalPlaces('12.600')).toBe(3)
+    expect(getInputDecimalPlaces('12.650')).toBe(3)
+    expect(getInputDecimalPlaces('12.65')).toBe(2)
+    expect(getInputDecimalPlaces('.1300')).toBe(4)
+    expect(formatINR(126000, { minDecimals: 3 })).toBe('₹12.600')
+    expect(formatINR(126500, { minDecimals: 3 })).toBe('₹12.650')
+    expect(formatINR(1300, { minDecimals: 4 })).toBe('₹0.1300')
+    expect(paiseToRupeesString(126000, 3)).toBe('12.600')
   })
 })
 

@@ -332,6 +332,7 @@ export function useKhataMutations() {
       partyId: string
       type: KhataEntryType
       amountPaise: number
+      decimalPlaces?: number
       dateKey: string
       description: string
       notes?: string
@@ -346,6 +347,7 @@ export function useKhataMutations() {
       partyId: string
       type: KhataEntryType
       amountPaise: number
+      decimalPlaces?: number
       dateKey: string
       description: string
       notes?: string

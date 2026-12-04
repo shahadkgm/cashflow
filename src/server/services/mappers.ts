@@ -62,6 +62,7 @@ export function toKhataEntryDTO(
     partyType: extra?.partyType,
     type: doc.type,
     amountPaise: doc.amountPaise,
+    decimalPlaces: doc.decimalPlaces,
     dateKey: doc.dateKey,
     description: doc.description,
     notes: doc.notes ?? '',

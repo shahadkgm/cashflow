@@ -31,23 +31,25 @@ const inrWholeFormatter = new Intl.NumberFormat('en-IN', {
 /**
  * Formats integer 1/10,000-rupee units (1 INR = 10,000 units) into Indian Rupee notation.
  * Shows 4 decimals when the 4th digit is non-zero, 3 decimals when the 3rd is non-zero,
- * and 2 decimals otherwise (e.g. 1005000 -> "₹100.50", 1001250 -> "₹100.125", 1001234 -> "₹100.1234").
+ * and 2 decimals otherwise, or respects `minDecimals` (2..4) to preserve trailing zeros.
  */
 export function formatINR(
   units: number,
-  options?: { showSign?: boolean; wholeOnly?: boolean },
+  options?: { showSign?: boolean; wholeOnly?: boolean; minDecimals?: number },
 ): string {
   const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
   const absUnits = Math.abs(safeUnits)
   const absRupees = absUnits / AMOUNT_SCALE
   const hasFourthDecimal = absUnits % 10 !== 0
   const hasThirdDecimal = absUnits % 100 !== 0
+  const needed = hasFourthDecimal ? 4 : hasThirdDecimal ? 3 : 2
+  const digits = Math.min(4, Math.max(needed, options?.minDecimals ?? 2))
 
   const formatted = options?.wholeOnly
     ? inrWholeFormatter.format(Math.round(absRupees))
-    : hasFourthDecimal
+    : digits === 4
       ? inrFourDecimalFormatter.format(absRupees)
-      : hasThirdDecimal
+      : digits === 3
         ? inrThreeDecimalFormatter.format(absRupees)
         : inrTwoDecimalFormatter.format(absRupees)
 
@@ -62,13 +64,16 @@ export function formatINR(
 
 /**
  * Formats integer units (1 INR = 10,000 units) into plain Indian number grouping without currency symbol.
- * Shows 0, 2, 3, or 4 decimals depending on precision needed.
+ * Shows 0, 2, 3, or 4 decimals depending on precision needed (or `minDecimals`).
  */
-export function formatIndianNumberPlain(units: number): string {
+export function formatIndianNumberPlain(
+  units: number,
+  options?: { minDecimals?: number },
+): string {
   const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
   const sign = safeUnits < 0 ? '-' : ''
   const absUnits = Math.abs(safeUnits)
-  const digits =
+  const needed =
     absUnits % AMOUNT_SCALE === 0
       ? 0
       : absUnits % 10 !== 0
@@ -76,6 +81,7 @@ export function formatIndianNumberPlain(units: number): string {
         : absUnits % 100 !== 0
           ? 3
           : 2
+  const digits = Math.min(4, Math.max(needed, options?.minDecimals ?? 0))
   const formatted = new Intl.NumberFormat('en-IN', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -103,19 +109,33 @@ export function formatCompactINR(units: number): string {
 }
 
 /**
- * Converts integer units (1 INR = 10,000 units) to a clean decimal string for form inputs.
- * E.g. 1001234 -> "100.1234", 1001250 -> "100.125", 1005000 -> "100.50", 1000000 -> "100.00".
+ * Returns the number of decimal places (clamped to 2..4) typed in a rupee input string.
+ * E.g. "12.600" -> 3, "12.65" -> 2, ".1300" -> 4, "100" -> 2.
  */
-export function paiseToRupeesString(units: number): string {
+export function getInputDecimalPlaces(input: string): number {
+  const cleaned = input.trim().replaceAll('₹', '').replaceAll(',', '').replaceAll(/\s+/g, '')
+  const dotIdx = cleaned.indexOf('.')
+  if (dotIdx < 0) return 2
+  const fracLen = cleaned.length - dotIdx - 1
+  return Math.min(4, Math.max(2, fracLen))
+}
+
+/**
+ * Converts integer units (1 INR = 10,000 units) to a clean decimal string for form inputs.
+ * E.g. 1001234 -> "100.1234", 1001250 -> "100.125", 1005000 -> "100.50", or respects `minDecimals`.
+ */
+export function paiseToRupeesString(units: number, minDecimals = 2): string {
   const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
   const sign = safeUnits < 0 ? '-' : ''
   const abs = Math.abs(safeUnits)
   const rupees = Math.floor(abs / AMOUNT_SCALE)
   const rem = abs % AMOUNT_SCALE
-  if (rem % 10 !== 0) {
+  const needed = rem % 10 !== 0 ? 4 : rem % 100 !== 0 ? 3 : 2
+  const digits = Math.min(4, Math.max(needed, minDecimals))
+  if (digits === 4) {
     return `${sign}${rupees}.${String(rem).padStart(4, '0')}`
   }
-  if (rem % 100 !== 0) {
+  if (digits === 3) {
     return `${sign}${rupees}.${String(Math.floor(rem / 10)).padStart(3, '0')}`
   }
   return `${sign}${rupees}.${String(Math.floor(rem / 100)).padStart(2, '0')}`
