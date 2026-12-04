@@ -1,19 +1,5 @@
 export const AMOUNT_SCALE = 10000 as const
 
-const inrTwoDecimalFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
-
-const inrThreeDecimalFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 3,
-  maximumFractionDigits: 3,
-})
-
 const inrFourDecimalFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
@@ -29,9 +15,8 @@ const inrWholeFormatter = new Intl.NumberFormat('en-IN', {
 })
 
 /**
- * Formats integer 1/10,000-rupee units (1 INR = 10,000 units) into Indian Rupee notation.
- * Shows 4 decimals when the 4th decimal digit is non-zero, 3 decimals when the 3rd is non-zero,
- * otherwise formats cleanly with 2 decimals.
+ * Formats integer 1/10,000-rupee units (1 INR = 10,000 units) into Indian Rupee notation
+ * with fixed 4 decimal places (e.g. 1005000 -> "₹100.5000", 1001234 -> "₹100.1234").
  */
 export function formatINR(
   units: number,
@@ -40,16 +25,10 @@ export function formatINR(
   const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
   const absUnits = Math.abs(safeUnits)
   const absRupees = absUnits / AMOUNT_SCALE
-  const hasFourthDecimal = absUnits % 10 !== 0
-  const hasThirdDecimal = absUnits % 100 !== 0
 
   const formatted = options?.wholeOnly
     ? inrWholeFormatter.format(Math.round(absRupees))
-    : hasFourthDecimal
-      ? inrFourDecimalFormatter.format(absRupees)
-      : hasThirdDecimal
-        ? inrThreeDecimalFormatter.format(absRupees)
-        : inrTwoDecimalFormatter.format(absRupees)
+    : inrFourDecimalFormatter.format(absRupees)
 
   if (safeUnits < 0) {
     return `-${formatted}`
@@ -61,24 +40,16 @@ export function formatINR(
 }
 
 /**
- * Formats integer units (1 INR = 10,000 units) into plain Indian number grouping without currency symbol.
- * Shows 0, 2, 3, or 4 decimals depending on precision needed.
+ * Formats integer units (1 INR = 10,000 units) into plain Indian number grouping without currency symbol,
+ * always showing 4 decimal places without trimming trailing zeros.
  */
 export function formatIndianNumberPlain(units: number): string {
   const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
   const sign = safeUnits < 0 ? '-' : ''
   const absUnits = Math.abs(safeUnits)
-  const digits =
-    absUnits % AMOUNT_SCALE === 0
-      ? 0
-      : absUnits % 10 !== 0
-        ? 4
-        : absUnits % 100 !== 0
-          ? 3
-          : 2
   const formatted = new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
+    minimumFractionDigits: 4,
+    maximumFractionDigits: 4,
   }).format(absUnits / AMOUNT_SCALE)
   return `${sign}${formatted}`
 }
@@ -103,8 +74,8 @@ export function formatCompactINR(units: number): string {
 }
 
 /**
- * Converts integer units (1 INR = 10,000 units) to a clean decimal string for form inputs.
- * E.g. 1001234 -> "100.1234", 1001250 -> "100.125", 1005000 -> "100.50", 1000000 -> "100.00".
+ * Converts integer units (1 INR = 10,000 units) to a 4-decimal string for form inputs
+ * without trimming trailing zeros (e.g. 1001234 -> "100.1234", 1005000 -> "100.5000").
  */
 export function paiseToRupeesString(units: number): string {
   const safeUnits = Number.isFinite(units) ? Math.trunc(units) : 0
@@ -112,13 +83,7 @@ export function paiseToRupeesString(units: number): string {
   const abs = Math.abs(safeUnits)
   const rupees = Math.floor(abs / AMOUNT_SCALE)
   const rem = abs % AMOUNT_SCALE
-  if (rem % 10 !== 0) {
-    return `${sign}${rupees}.${String(rem).padStart(4, '0')}`
-  }
-  if (rem % 100 !== 0) {
-    return `${sign}${rupees}.${String(Math.floor(rem / 10)).padStart(3, '0')}`
-  }
-  return `${sign}${rupees}.${String(Math.floor(rem / 100)).padStart(2, '0')}`
+  return `${sign}${rupees}.${String(rem).padStart(4, '0')}`
 }
 
 /**
