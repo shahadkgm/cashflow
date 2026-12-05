@@ -447,6 +447,27 @@ function KhataPartiesPage() {
                             })}
                           </div>
                         </div>
+                        {!isAllTimeMode && (
+                          <div className="col-span-2 flex items-center justify-between border-t border-slate-200/70 pt-1.5 dark:border-slate-700/70">
+                            <span className="text-[10px] text-slate-400">
+                              All-Time Balance
+                            </span>
+                            <span
+                              className={`font-bold tabular-nums ${
+                                (party.allTimeBalancePaise ?? 0) > 0
+                                  ? 'text-emerald-600'
+                                  : (party.allTimeBalancePaise ?? 0) < 0
+                                    ? 'text-rose-600'
+                                    : 'text-slate-500'
+                              }`}
+                            >
+                              {formatINR(party.allTimeBalancePaise ?? 0, {
+                                showSign: true,
+                                minDecimals: party.allTimeMaxDecimalPlaces,
+                              })}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="mt-2.5 flex items-center justify-between gap-2">
@@ -514,6 +535,9 @@ function KhataPartiesPage() {
                     <th className="pb-3 text-right font-medium">Cash In</th>
                     <th className="pb-3 text-right font-medium">Cash Out</th>
                     <th className="pb-3 text-right font-medium">Balance</th>
+                    {!isAllTimeMode && (
+                      <th className="pb-3 text-right font-medium">All-Time Balance</th>
+                    )}
                     <th className="pb-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -583,6 +607,31 @@ function KhataPartiesPage() {
                                 : 'Settled'}
                           </div>
                         </td>
+                        {!isAllTimeMode && (
+                          <td className="py-3.5 text-right">
+                            <div
+                              className={`font-bold tabular-nums ${
+                                (party.allTimeBalancePaise ?? 0) > 0
+                                  ? 'text-emerald-600'
+                                  : (party.allTimeBalancePaise ?? 0) < 0
+                                    ? 'text-rose-600'
+                                    : 'text-slate-500'
+                              }`}
+                            >
+                              {formatINR(party.allTimeBalancePaise ?? 0, {
+                                showSign: true,
+                                minDecimals: party.allTimeMaxDecimalPlaces,
+                              })}
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              {(party.allTimeBalancePaise ?? 0) > 0
+                                ? 'Advance'
+                                : (party.allTimeBalancePaise ?? 0) < 0
+                                  ? 'Due'
+                                  : 'Settled'}
+                            </div>
+                          </td>
+                        )}
                         <td className="py-3.5 text-right">
                           <div className="inline-flex items-center gap-1">
                             <Link

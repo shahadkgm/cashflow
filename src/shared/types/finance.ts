@@ -50,6 +50,8 @@ export interface PartySummaryDTO extends PartyDTO {
   lastTransactionDateKey: string | null
   entryCount: number
   maxDecimalPlaces?: number
+  allTimeBalancePaise?: number
+  allTimeMaxDecimalPlaces?: number
 }
 
 export interface KhataEntryDTO {

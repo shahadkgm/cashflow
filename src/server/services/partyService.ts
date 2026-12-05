@@ -85,19 +85,42 @@ export const partyService = {
     },
   ): Promise<PartyPortfolioSummary> {
     const hasDateFilter = Boolean(filters?.startDateKey || filters?.endDateKey)
-    const [partyDocs, aggregateMap] = await Promise.all([
+    const [partyDocs, aggregateMap, allTimeAggregateMap] = await Promise.all([
       partyRepository.listByOwner(ownerId, filters),
       khataRepository.aggregateByPartyForOwner(ownerId, {
         startDateKey: filters?.startDateKey,
         endDateKey: filters?.endDateKey,
       }),
+      hasDateFilter
+        ? khataRepository.aggregateByPartyForOwner(ownerId)
+        : Promise.resolve(null),
     ])
 
-    const parties = partyDocs.map((doc) =>
-      buildPartySummary(doc, aggregateMap.get(doc._id.toHexString()), {
+    const parties = partyDocs.map((doc) => {
+      const idHex = doc._id.toHexString()
+      const summary = buildPartySummary(doc, aggregateMap.get(idHex), {
         includeOpeningBalance: !hasDateFilter,
-      }),
-    )
+      })
+      if (!hasDateFilter) {
+        return {
+          ...summary,
+          allTimeBalancePaise: summary.netBalancePaise,
+          allTimeMaxDecimalPlaces: summary.maxDecimalPlaces,
+        }
+      }
+      const allTimeAgg = allTimeAggregateMap?.get(idHex)
+      const allTimeBalancePaise = computePartyNetBalancePaise({
+        openingBalancePaise: doc.openingBalancePaise,
+        openingBalanceDirection: doc.openingBalanceDirection,
+        totalYouGavePaise: allTimeAgg?.totalYouGavePaise ?? 0,
+        totalYouGotPaise: allTimeAgg?.totalYouGotPaise ?? 0,
+      })
+      return {
+        ...summary,
+        allTimeBalancePaise,
+        allTimeMaxDecimalPlaces: allTimeAgg?.maxDecimalPlaces ?? 2,
+      }
+    })
 
     // Totals across active (non-archived) parties for accurate balance sheet figures
     const activeParties = filters?.includeArchived
