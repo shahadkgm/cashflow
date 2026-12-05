@@ -71,6 +71,15 @@ export interface KhataEntryDTO {
   updatedAt: string
 }
 
+export interface CategoryAmountSummaryDTO {
+  category: string
+  totalYouGotPaise: number
+  totalYouGavePaise: number
+  netBalancePaise: number
+  entryCount: number
+  maxDecimalPlaces: number
+}
+
 export interface NoteOptionDTO {
   id: string
   label: string

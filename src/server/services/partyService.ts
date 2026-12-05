@@ -1,6 +1,10 @@
 import { ObjectId } from 'mongodb'
 import type { KhataEntryType, PartyType } from '@/shared/constants/finance'
-import type { PartyDTO, PartySummaryDTO } from '@/shared/types/finance'
+import type {
+  CategoryAmountSummaryDTO,
+  PartyDTO,
+  PartySummaryDTO,
+} from '@/shared/types/finance'
 import { ConflictError, NotFoundError } from '../errors'
 import type { PartyDoc } from '../db/mongo'
 import { khataRepository, type PartyLedgerAggregate } from '../repositories/khataRepository'
@@ -63,6 +67,7 @@ export function buildPartySummary(
 
 export interface PartyPortfolioSummary {
   parties: PartySummaryDTO[]
+  categorySummaries: CategoryAmountSummaryDTO[]
   totalCashInPaise: number
   totalCashOutPaise: number
   netCashBalancePaise: number
@@ -85,16 +90,21 @@ export const partyService = {
     },
   ): Promise<PartyPortfolioSummary> {
     const hasDateFilter = Boolean(filters?.startDateKey || filters?.endDateKey)
-    const [partyDocs, aggregateMap, allTimeAggregateMap] = await Promise.all([
-      partyRepository.listByOwner(ownerId, filters),
-      khataRepository.aggregateByPartyForOwner(ownerId, {
-        startDateKey: filters?.startDateKey,
-        endDateKey: filters?.endDateKey,
-      }),
-      hasDateFilter
-        ? khataRepository.aggregateByPartyForOwner(ownerId)
-        : Promise.resolve(null),
-    ])
+    const [partyDocs, aggregateMap, allTimeAggregateMap, categorySummaries] =
+      await Promise.all([
+        partyRepository.listByOwner(ownerId, filters),
+        khataRepository.aggregateByPartyForOwner(ownerId, {
+          startDateKey: filters?.startDateKey,
+          endDateKey: filters?.endDateKey,
+        }),
+        hasDateFilter
+          ? khataRepository.aggregateByPartyForOwner(ownerId)
+          : Promise.resolve(null),
+        khataRepository.aggregateByCategoryForOwner(ownerId, {
+          startDateKey: filters?.startDateKey,
+          endDateKey: filters?.endDateKey,
+        }),
+      ])
 
     const parties = partyDocs.map((doc) => {
       const idHex = doc._id.toHexString()
@@ -167,6 +177,7 @@ export const partyService = {
 
     return {
       parties,
+      categorySummaries,
       totalCashInPaise,
       totalCashOutPaise,
       netCashBalancePaise,

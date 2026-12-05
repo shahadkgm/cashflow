@@ -148,7 +148,7 @@ export function downloadPartyLedgerPdf(params: {
   autoTable(doc, {
     startY,
     theme: 'grid',
-    head: [['', 'Date', 'Notes', 'Cash In', 'Cash Out']],
+    head: [['', 'Date', 'Category', 'Cash In', 'Cash Out']],
     body:
       bodyRows.length > 0
         ? bodyRows
@@ -202,12 +202,6 @@ export function downloadPartyLedgerPdf(params: {
   const periodNet = filteredReceivedPaise - filteredPaidPaise
   const previousBalancePaise = party.netBalancePaise - periodNet
   const netBalancePaise = party.netBalancePaise
-  const balanceSuffix =
-    netBalancePaise > 0
-      ? ' Advance'
-      : netBalancePaise < 0
-        ? ' Due'
-        : ' Settled'
 
   const summaryWidth = 96
   const marginX = (doc.internal.pageSize.getWidth() - summaryWidth) / 2
@@ -242,9 +236,9 @@ export function downloadPartyLedgerPdf(params: {
       ],
       [
         'Balance',
-        `${formatIndianNumberPlain(Math.abs(netBalancePaise), {
+        formatIndianNumberPlain(netBalancePaise, {
           minDecimals: maxDecimals,
-        })}${balanceSuffix}`,
+        }),
       ],
     ],
     styles: {
@@ -261,13 +255,26 @@ export function downloadPartyLedgerPdf(params: {
       1: { cellWidth: 52, fontStyle: 'bold' },
     },
     didParseCell: (data) => {
-      if (data.column.index === 0 && data.row.index === 0) {
+      if (data.row.index === 0) {
         data.cell.styles.textColor = GREEN_TEXT
         data.cell.styles.fontStyle = 'bold'
       }
-      if (data.column.index === 0 && data.row.index === 1) {
+      if (data.row.index === 1) {
         data.cell.styles.textColor = RED_TEXT
         data.cell.styles.fontStyle = 'bold'
+      }
+      if (data.column.index === 1 && data.row.index === 2) {
+        if (periodNet > 0) data.cell.styles.textColor = GREEN_TEXT
+        else if (periodNet < 0) data.cell.styles.textColor = RED_TEXT
+      }
+      if (data.column.index === 1 && data.row.index === 4) {
+        if (netBalancePaise > 0) {
+          data.cell.styles.textColor = GREEN_TEXT
+          data.cell.styles.fillColor = GREEN_FILL
+        } else if (netBalancePaise < 0) {
+          data.cell.styles.textColor = RED_TEXT
+          data.cell.styles.fillColor = RED_FILL
+        }
       }
     },
   })

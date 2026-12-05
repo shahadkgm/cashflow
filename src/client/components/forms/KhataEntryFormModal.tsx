@@ -105,7 +105,7 @@ export function KhataEntryFormModal({
   const handleSaveOption = async () => {
     const trimmed = optionDraft.trim()
     if (!trimmed) {
-      setError('Please enter an option name')
+      setError('Please enter a category name')
       return
     }
     setError(null)
@@ -164,7 +164,7 @@ export function KhataEntryFormModal({
       return
     }
     if (!description.trim()) {
-      setError('Please select or add a note option')
+      setError('Please select or add a category')
       return
     }
 
@@ -290,11 +290,11 @@ export function KhataEntryFormModal({
         {/* Dropdown with Add / Edit / Delete options */}
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <FieldLabel label="Note" required htmlFor="khata-note-select" />
+            <FieldLabel label="Category" required htmlFor="khata-note-select" />
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                title="Add new dropdown option"
+                title="Add new category"
                 onClick={() => {
                   setOptionMode('add')
                   setOptionDraft('')
@@ -305,7 +305,7 @@ export function KhataEntryFormModal({
               </button>
               <button
                 type="button"
-                title="Edit selected dropdown option"
+                title="Edit selected category"
                 disabled={!selectedOptionObj}
                 onClick={() => {
                   if (!selectedOptionObj) return
@@ -318,7 +318,7 @@ export function KhataEntryFormModal({
               </button>
               <button
                 type="button"
-                title="Delete selected dropdown option"
+                title="Delete selected category"
                 disabled={!selectedOptionObj || isOptionBusy}
                 onClick={handleDeleteOption}
                 className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-rose-950/40 cursor-pointer"
@@ -334,7 +334,7 @@ export function KhataEntryFormModal({
             onChange={(e) => setDescription(e.target.value)}
           >
             {noteOptions.length === 0 && !description && (
-              <option value="">No options yet — click + Add</option>
+              <option value="">No categories yet — click + Add</option>
             )}
             {!hasCurrentInOptions && description && (
               <option value={description}>{description}</option>
@@ -360,8 +360,8 @@ export function KhataEntryFormModal({
                 }}
                 placeholder={
                   optionMode === 'add'
-                    ? 'New option name...'
-                    : 'Rename selected option...'
+                    ? 'New category name...'
+                    : 'Rename selected category...'
                 }
                 className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               />

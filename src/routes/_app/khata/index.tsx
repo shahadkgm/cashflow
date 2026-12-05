@@ -693,6 +693,132 @@ function KhataPartiesPage() {
         </CardContent>
       </Card>
 
+      {/* Category-wise Amounts Summary */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>
+              Category-wise Amounts ({data.categorySummaries.length})
+            </CardTitle>
+            <span className="text-[11px] text-slate-400">{dateScopeLabel}</span>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {data.categorySummaries.length === 0 ? (
+            <div className="py-4 text-center text-xs text-slate-400">
+              No category entries in this date range.
+            </div>
+          ) : (
+            <>
+              <div className="space-y-2.5 sm:hidden">
+                {data.categorySummaries.map((cat) => (
+                  <div
+                    key={cat.category}
+                    className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/60"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {cat.category}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          {cat.entryCount} {cat.entryCount === 1 ? 'entry' : 'entries'}
+                        </div>
+                      </div>
+                      <div
+                        className={`text-sm font-bold tabular-nums ${
+                          cat.netBalancePaise > 0
+                            ? 'text-emerald-600'
+                            : cat.netBalancePaise < 0
+                              ? 'text-rose-600'
+                              : 'text-slate-500'
+                        }`}
+                      >
+                        {formatINR(cat.netBalancePaise, {
+                          showSign: true,
+                          minDecimals: cat.maxDecimalPlaces,
+                        })}
+                      </div>
+                    </div>
+                    <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 text-xs dark:bg-slate-800/50">
+                      <div>
+                        <div className="text-[10px] text-slate-400">Cash In</div>
+                        <div className="font-semibold tabular-nums text-emerald-600">
+                          {formatINR(cat.totalYouGotPaise, {
+                            minDecimals: cat.maxDecimalPlaces,
+                          })}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[10px] text-slate-400">Cash Out</div>
+                        <div className="font-semibold tabular-nums text-rose-600">
+                          {formatINR(cat.totalYouGavePaise, {
+                            minDecimals: cat.maxDecimalPlaces,
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto sm:block">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
+                      <th className="pb-3 font-medium">Category</th>
+                      <th className="pb-3 text-center font-medium">Entries</th>
+                      <th className="pb-3 text-right font-medium">Cash In</th>
+                      <th className="pb-3 text-right font-medium">Cash Out</th>
+                      <th className="pb-3 text-right font-medium">Balance</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {data.categorySummaries.map((cat) => (
+                      <tr
+                        key={cat.category}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30"
+                      >
+                        <td className="py-3 font-semibold text-slate-900 dark:text-slate-100">
+                          {cat.category}
+                        </td>
+                        <td className="py-3 text-center text-slate-500">
+                          {cat.entryCount}
+                        </td>
+                        <td className="py-3 text-right font-medium tabular-nums text-emerald-600">
+                          {formatINR(cat.totalYouGotPaise, {
+                            minDecimals: cat.maxDecimalPlaces,
+                          })}
+                        </td>
+                        <td className="py-3 text-right font-medium tabular-nums text-rose-600">
+                          {formatINR(cat.totalYouGavePaise, {
+                            minDecimals: cat.maxDecimalPlaces,
+                          })}
+                        </td>
+                        <td
+                          className={`py-3 text-right font-bold tabular-nums ${
+                            cat.netBalancePaise > 0
+                              ? 'text-emerald-600'
+                              : cat.netBalancePaise < 0
+                                ? 'text-rose-600'
+                                : 'text-slate-500'
+                          }`}
+                        >
+                          {formatINR(cat.netBalancePaise, {
+                            showSign: true,
+                            minDecimals: cat.maxDecimalPlaces,
+                          })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Payment Reminders Section */}
       <Card>
         <CardHeader>

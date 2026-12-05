@@ -81,7 +81,7 @@ export const khataEntryCreateSchema = z.object({
   amountPaise: positivePaiseSchema,
   decimalPlaces: z.number().int().min(2).max(4).optional(),
   dateKey: dateKeySchema,
-  description: z.string().trim().min(1, 'Please select a note option').max(300),
+  description: z.string().trim().min(1, 'Please select a category').max(300),
   notes: z.string().trim().max(500).optional().default(''),
   syncToCashBook: z.boolean().default(false),
 })

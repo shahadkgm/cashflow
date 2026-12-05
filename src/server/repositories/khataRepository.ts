@@ -106,6 +106,69 @@ export const khataRepository = {
     return map
   },
 
+  async aggregateByCategoryForOwner(
+    ownerId: ObjectId,
+    filters?: {
+      partyId?: ObjectId
+      startDateKey?: string
+      endDateKey?: string
+    },
+  ): Promise<
+    Array<{
+      category: string
+      totalYouGotPaise: number
+      totalYouGavePaise: number
+      netBalancePaise: number
+      entryCount: number
+      maxDecimalPlaces: number
+    }>
+  > {
+    const { khataEntries } = await getCollections()
+    const matchStage: Filter<KhataEntryDoc> = { ownerId }
+    if (filters?.partyId) {
+      matchStage.partyId = filters.partyId
+    }
+    if (filters?.startDateKey || filters?.endDateKey) {
+      matchStage.dateKey = {}
+      if (filters.startDateKey) matchStage.dateKey.$gte = filters.startDateKey
+      if (filters.endDateKey) matchStage.dateKey.$lte = filters.endDateKey
+    }
+    const rows = await khataEntries
+      .aggregate<{
+        _id: string
+        totalYouGotPaise: number
+        totalYouGavePaise: number
+        entryCount: number
+        maxDecimalPlaces: number
+      }>([
+        { $match: matchStage },
+        {
+          $group: {
+            _id: '$description',
+            totalYouGotPaise: {
+              $sum: { $cond: [{ $eq: ['$type', 'you_got'] }, '$amountPaise', 0] },
+            },
+            totalYouGavePaise: {
+              $sum: { $cond: [{ $eq: ['$type', 'you_gave'] }, '$amountPaise', 0] },
+            },
+            entryCount: { $sum: 1 },
+            maxDecimalPlaces: { $max: { $ifNull: ['$decimalPlaces', 2] } },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ])
+      .toArray()
+
+    return rows.map((row) => ({
+      category: row._id || 'Uncategorized',
+      totalYouGotPaise: row.totalYouGotPaise,
+      totalYouGavePaise: row.totalYouGavePaise,
+      netBalancePaise: row.totalYouGotPaise - row.totalYouGavePaise,
+      entryCount: row.entryCount,
+      maxDecimalPlaces: row.maxDecimalPlaces ?? 2,
+    }))
+  },
+
   async create(
     ownerId: ObjectId,
     input: {

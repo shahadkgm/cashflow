@@ -56,6 +56,7 @@ function PartyLedgerDetailPage() {
   const { partyId } = Route.useParams()
   const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('all')
   const [startDateKey, setStartDateKey] = useState(todayKey)
   const [endDateKey, setEndDateKey] = useState(todayKey)
   const [entryModalOpen, setEntryModalOpen] = useState(false)
@@ -88,13 +89,52 @@ function PartyLedgerDetailPage() {
   }
 
   const { party, entries } = ledgerQuery.data
-  const hasDateFilter = Boolean(startDateKey || endDateKey)
+  const categoryOptions = Array.from(
+    new Set(entries.map((e) => e.description || 'Uncategorized')),
+  ).sort((a, b) => a.localeCompare(b))
+  const visibleEntries =
+    categoryFilter === 'all'
+      ? entries
+      : entries.filter(
+          (e) => (e.description || 'Uncategorized') === categoryFilter,
+        )
+
+  const categoryMap = new Map<
+    string,
+    {
+      category: string
+      totalYouGotPaise: number
+      totalYouGavePaise: number
+      entryCount: number
+      maxDecimalPlaces: number
+    }
+  >()
+  for (const e of entries) {
+    const cat = e.description || 'Uncategorized'
+    const cur = categoryMap.get(cat) ?? {
+      category: cat,
+      totalYouGotPaise: 0,
+      totalYouGavePaise: 0,
+      entryCount: 0,
+      maxDecimalPlaces: 2,
+    }
+    if (e.type === 'you_got') cur.totalYouGotPaise += e.amountPaise
+    else cur.totalYouGavePaise += e.amountPaise
+    cur.entryCount += 1
+    cur.maxDecimalPlaces = Math.max(cur.maxDecimalPlaces, e.decimalPlaces ?? 2)
+    categoryMap.set(cat, cur)
+  }
+  const categorySummaries = Array.from(categoryMap.values()).sort((a, b) =>
+    a.category.localeCompare(b.category),
+  )
+
+  const hasDateFilter = Boolean(startDateKey || endDateKey || categoryFilter !== 'all')
   const isTodayMode = startDateKey === todayKey && endDateKey === todayKey
   const isAllTimeMode = !startDateKey && !endDateKey
-  const periodCashInPaise = entries
+  const periodCashInPaise = visibleEntries
     .filter((e) => e.type === 'you_got')
     .reduce((sum, e) => sum + e.amountPaise, 0)
-  const periodCashOutPaise = entries
+  const periodCashOutPaise = visibleEntries
     .filter((e) => e.type === 'you_gave')
     .reduce((sum, e) => sum + e.amountPaise, 0)
   const displayCashInPaise = hasDateFilter ? periodCashInPaise : party.totalYouGotPaise
@@ -102,18 +142,18 @@ function PartyLedgerDetailPage() {
   const net = hasDateFilter
     ? periodCashInPaise - periodCashOutPaise
     : party.netBalancePaise
-  const periodDecimals = entries.reduce(
+  const periodDecimals = visibleEntries.reduce(
     (max, e) => Math.max(max, e.decimalPlaces ?? 2),
     2,
   )
   const overallDecimals = Math.max(party.maxDecimalPlaces ?? 2, periodDecimals)
   const cashInDecimals = hasDateFilter
-    ? entries
+    ? visibleEntries
         .filter((e) => e.type === 'you_got')
         .reduce((max, e) => Math.max(max, e.decimalPlaces ?? 2), 2)
     : overallDecimals
   const cashOutDecimals = hasDateFilter
-    ? entries
+    ? visibleEntries
         .filter((e) => e.type === 'you_gave')
         .reduce((max, e) => Math.max(max, e.decimalPlaces ?? 2), 2)
     : overallDecimals
@@ -135,14 +175,14 @@ function PartyLedgerDetailPage() {
   }
 
   const handleExportCsv = () => {
-    const orderedChronological = [...entries].reverse()
+    const orderedChronological = [...visibleEntries].reverse()
     downloadCsvFile(
       `${party.name.toLowerCase().replaceAll(/\s+/g, '-')}-ledger.csv`,
       [
         'Date',
         'Type',
         'Amount (INR)',
-        'Note',
+        'Category',
         'Description',
         'Running Balance (INR)',
       ],
@@ -161,7 +201,7 @@ function PartyLedgerDetailPage() {
   const handleDownloadPdf = () => {
     downloadPartyLedgerPdf({
       party,
-      entries,
+      entries: visibleEntries,
       startDateKey: startDateKey || undefined,
       endDateKey: endDateKey || undefined,
     })
@@ -404,17 +444,30 @@ function PartyLedgerDetailPage() {
             <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search notes..."
+              placeholder="Search categories or descriptions..."
               className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </div>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          >
+            <option value="all">All Categories</option>
+            {categoryOptions.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
           <div className="flex flex-col gap-1 sm:block">
             <span className="text-[11px] text-slate-400 sm:hidden">From Date</span>
             <input
@@ -434,12 +487,13 @@ function PartyLedgerDetailPage() {
               aria-label="To date"
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
-            {(search || startDateKey || endDateKey) && (
+            {(search || categoryFilter !== 'all' || startDateKey || endDateKey) && (
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => {
                   setSearch('')
+                  setCategoryFilter('all')
                   setStartDateKey('')
                   setEndDateKey('')
                 }}
@@ -451,13 +505,84 @@ function PartyLedgerDetailPage() {
         </div>
       </Card>
 
+      {/* Category-wise Amounts */}
+      {categorySummaries.length > 0 && (
+        <Card className="no-print">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>
+                Category-wise Amounts ({categorySummaries.length})
+              </CardTitle>
+              <span className="text-[11px] text-slate-400">{dateScopeLabel}</span>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {categorySummaries.map((cat) => {
+                const catNet = cat.totalYouGotPaise - cat.totalYouGavePaise
+                const isSelected = categoryFilter === cat.category
+                return (
+                  <button
+                    key={cat.category}
+                    type="button"
+                    onClick={() =>
+                      setCategoryFilter(isSelected ? 'all' : cat.category)
+                    }
+                    className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                      isSelected
+                        ? 'border-[#5537EE] bg-indigo-50/60 dark:border-indigo-500 dark:bg-indigo-950/30'
+                        : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        {cat.category}
+                      </span>
+                      <span className="text-[10px] text-slate-400">
+                        {cat.entryCount} {cat.entryCount === 1 ? 'entry' : 'entries'}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+                      <span className="text-emerald-600 font-medium">
+                        +{formatINR(cat.totalYouGotPaise, {
+                          minDecimals: cat.maxDecimalPlaces,
+                        })}
+                      </span>
+                      <span className="text-rose-600 font-medium">
+                        −{formatINR(cat.totalYouGavePaise, {
+                          minDecimals: cat.maxDecimalPlaces,
+                        })}
+                      </span>
+                      <span
+                        className={`font-bold ${
+                          catNet > 0
+                            ? 'text-emerald-600'
+                            : catNet < 0
+                              ? 'text-rose-600'
+                              : 'text-slate-500'
+                        }`}
+                      >
+                        {formatINR(catNet, {
+                          showSign: true,
+                          minDecimals: cat.maxDecimalPlaces,
+                        })}
+                      </span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Ledger Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Date-wise Ledger ({entries.length} entries)</CardTitle>
+          <CardTitle>Date-wise Ledger ({visibleEntries.length} entries)</CardTitle>
         </CardHeader>
         <CardContent>
-          {entries.length === 0 ? (
+          {visibleEntries.length === 0 ? (
             <EmptyState
               title="No ledger entries yet"
               description={`Record a "Cash In" or "Cash Out" entry for ${party.name} to track running balances.`}
@@ -466,7 +591,7 @@ function PartyLedgerDetailPage() {
             <>
               {/* Mobile ledger card layout */}
               <div className="space-y-3 sm:hidden">
-                {entries.map((entry) => {
+                {visibleEntries.map((entry) => {
                   const rb = entry.runningBalancePaise ?? 0
                   const isCashIn = entry.type === 'you_got'
                   return (
@@ -567,7 +692,7 @@ function PartyLedgerDetailPage() {
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
                     <th className="pb-3 font-medium">Date</th>
-                    <th className="pb-3 font-medium">Note</th>
+                    <th className="pb-3 font-medium">Category</th>
                     <th className="pb-3 text-right font-medium">Cash In</th>
                     <th className="pb-3 text-right font-medium">Cash Out</th>
                     <th className="pb-3 text-right font-medium">Balance</th>
@@ -575,7 +700,7 @@ function PartyLedgerDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {entries.map((entry) => {
+                  {visibleEntries.map((entry) => {
                     const rb = entry.runningBalancePaise ?? 0
                     return (
                       <tr key={entry.id}>
@@ -698,7 +823,7 @@ function PartyLedgerDetailPage() {
               value={formatDisplayDate(viewingEntry.dateKey)}
             />
             <DetailRow
-              label="Note"
+              label="Category"
               value={viewingEntry.description || '—'}
             />
             <DetailRow
