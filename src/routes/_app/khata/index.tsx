@@ -39,6 +39,7 @@ import {
   EmptyState,
   ErrorState,
   PageLoadingSkeleton,
+  Pagination,
 } from '@/client/components/ui/States'
 import {
   partiesListQueryOptions,
@@ -67,6 +68,7 @@ function KhataPartiesPage() {
   const [includeArchived, setIncludeArchived] = useState(false)
   const [startDateKey, setStartDateKey] = useState(todayKey)
   const [endDateKey, setEndDateKey] = useState(todayKey)
+  const [partyPage, setPartyPage] = useState(1)
   const [partyModalOpen, setPartyModalOpen] = useState(false)
   const [defaultPartyType, setDefaultPartyType] = useState<PartyType>('customer')
   const [editingParty, setEditingParty] = useState<PartyDTO | null>(null)
@@ -131,6 +133,14 @@ function KhataPartiesPage() {
     setStartDateKey(next)
     setEndDateKey(next)
   }
+
+  const PARTY_PAGE_SIZE = 10
+  const partyTotalPages = Math.max(1, Math.ceil(data.parties.length / PARTY_PAGE_SIZE))
+  const safePartyPage = Math.min(partyPage, partyTotalPages)
+  const pagedParties = data.parties.slice(
+    (safePartyPage - 1) * PARTY_PAGE_SIZE,
+    safePartyPage * PARTY_PAGE_SIZE,
+  )
 
   return (
     <div className="space-y-6">
@@ -380,10 +390,18 @@ function KhataPartiesPage() {
             <>
               {/* Mobile card layout */}
               <div className="space-y-3 sm:hidden">
-                {data.parties.map((party) => {
+                {pagedParties.map((party) => {
                   const isPositive = party.netBalancePaise > 0
                   const isNegative = party.netBalancePaise < 0
-                  return (
+                  const PARTY_PAGE_SIZE = 10
+  const partyTotalPages = Math.max(1, Math.ceil(data.parties.length / PARTY_PAGE_SIZE))
+  const safePartyPage = Math.min(partyPage, partyTotalPages)
+  const pagedParties = data.parties.slice(
+    (safePartyPage - 1) * PARTY_PAGE_SIZE,
+    safePartyPage * PARTY_PAGE_SIZE,
+  )
+
+  return (
                     <div
                       key={party.id}
                       className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/60"
@@ -542,10 +560,18 @@ function KhataPartiesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {data.parties.map((party) => {
+                  {pagedParties.map((party) => {
                     const isPositive = party.netBalancePaise > 0
                     const isNegative = party.netBalancePaise < 0
-                    return (
+                    const PARTY_PAGE_SIZE = 10
+  const partyTotalPages = Math.max(1, Math.ceil(data.parties.length / PARTY_PAGE_SIZE))
+  const safePartyPage = Math.min(partyPage, partyTotalPages)
+  const pagedParties = data.parties.slice(
+    (safePartyPage - 1) * PARTY_PAGE_SIZE,
+    safePartyPage * PARTY_PAGE_SIZE,
+  )
+
+  return (
                       <tr
                         key={party.id}
                         className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/30"
@@ -691,6 +717,14 @@ function KhataPartiesPage() {
             </>
           )}
         </CardContent>
+        {partyTotalPages > 1 && (
+          <Pagination
+            page={safePartyPage}
+            totalPages={partyTotalPages}
+            total={data.parties.length}
+            onPageChange={setPartyPage}
+          />
+        )}
       </Card>
 
       {/* Category-wise Amounts Summary */}

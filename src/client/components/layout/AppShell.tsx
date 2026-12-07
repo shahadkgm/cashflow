@@ -11,7 +11,7 @@ import {
   // Receipt,
   Settings,
   Sun,
-  // Tags,
+  Tags,
   // TrendingUp,
   // Wallet,
   X,
@@ -45,6 +45,13 @@ const NAV_ITEMS: NavItem[] = [
     to: '/khata',
     matchPrefix: '/khata',
     icon: BookOpen,
+  },
+  {
+    label: 'Category Amounts',
+    shortLabel: 'Categories',
+    to: '/khata-categories',
+    matchPrefix: '/khata-categories',
+    icon: Tags,
   },
   // {
   //   label: 'CashBook',
@@ -100,6 +107,7 @@ const NAV_ITEMS: NavItem[] = [
 const MOBILE_BOTTOM_ROUTES = [
   // '/',
   '/khata',
+  '/khata-categories',
   // '/cashbook',
   // '/transactions',
   '/reports',

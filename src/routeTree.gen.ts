@@ -16,6 +16,7 @@ import { Route as AppCashbookRouteImport } from './routes/_app/cashbook'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppIncomeRouteImport } from './routes/_app/income'
+import { Route as AppKhataCategoriesRouteImport } from './routes/_app/khata-categories'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTransactionsRouteImport } from './routes/_app/transactions'
@@ -56,6 +57,11 @@ const AppIncomeRoute = AppIncomeRouteImport.update({
   path: '/income',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKhataCategoriesRoute = AppKhataCategoriesRouteImport.update({
+  id: '/khata-categories',
+  path: '/khata-categories',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppReportsRoute = AppReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/categories': typeof AppCategoriesRoute
   '/expenses': typeof AppExpensesRoute
   '/income': typeof AppIncomeRoute
+  '/khata-categories': typeof AppKhataCategoriesRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
@@ -101,6 +108,7 @@ export interface FileRoutesByTo {
   '/categories': typeof AppCategoriesRoute
   '/expenses': typeof AppExpensesRoute
   '/income': typeof AppIncomeRoute
+  '/khata-categories': typeof AppKhataCategoriesRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/transactions': typeof AppTransactionsRoute
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/_app/categories': typeof AppCategoriesRoute
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/income': typeof AppIncomeRoute
+  '/_app/khata-categories': typeof AppKhataCategoriesRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/transactions': typeof AppTransactionsRoute
@@ -132,6 +141,7 @@ export interface FileRouteTypes {
     | '/categories'
     | '/expenses'
     | '/income'
+    | '/khata-categories'
     | '/reports'
     | '/settings'
     | '/transactions'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/categories'
     | '/expenses'
     | '/income'
+    | '/khata-categories'
     | '/reports'
     | '/settings'
     | '/transactions'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
     | '/_app/categories'
     | '/_app/expenses'
     | '/_app/income'
+    | '/_app/khata-categories'
     | '/_app/reports'
     | '/_app/settings'
     | '/_app/transactions'
@@ -222,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIncomeRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/khata-categories': {
+      id: '/_app/khata-categories'
+      path: '/khata-categories'
+      fullPath: '/khata-categories'
+      preLoaderRoute: typeof AppKhataCategoriesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/reports': {
       id: '/_app/reports'
       path: '/reports'
@@ -265,6 +284,7 @@ interface AppRouteChildren {
   AppCategoriesRoute: typeof AppCategoriesRoute
   AppExpensesRoute: typeof AppExpensesRoute
   AppIncomeRoute: typeof AppIncomeRoute
+  AppKhataCategoriesRoute: typeof AppKhataCategoriesRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTransactionsRoute: typeof AppTransactionsRoute
@@ -278,6 +298,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCategoriesRoute: AppCategoriesRoute,
   AppExpensesRoute: AppExpensesRoute,
   AppIncomeRoute: AppIncomeRoute,
+  AppKhataCategoriesRoute: AppKhataCategoriesRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTransactionsRoute: AppTransactionsRoute,

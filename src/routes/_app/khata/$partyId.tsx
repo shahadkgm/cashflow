@@ -33,6 +33,7 @@ import {
   EmptyState,
   ErrorState,
   PageLoadingSkeleton,
+  Pagination,
 } from '@/client/components/ui/States'
 import { downloadCsvFile, downloadPartyLedgerPdf } from '@/client/utils/download'
 import {
@@ -59,6 +60,7 @@ function PartyLedgerDetailPage() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [startDateKey, setStartDateKey] = useState(todayKey)
   const [endDateKey, setEndDateKey] = useState(todayKey)
+  const [page, setPage] = useState(1)
   const [entryModalOpen, setEntryModalOpen] = useState(false)
   const [entryDefaultType, setEntryDefaultType] = useState<KhataEntryType>('you_gave')
   const [editingEntry, setEditingEntry] = useState<KhataEntryDTO | null>(null)
@@ -173,6 +175,14 @@ function PartyLedgerDetailPage() {
     setStartDateKey(next)
     setEndDateKey(next)
   }
+
+  const LEDGER_PAGE_SIZE = 15
+  const totalPages = Math.max(1, Math.ceil(visibleEntries.length / LEDGER_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedEntries = visibleEntries.slice(
+    (safePage - 1) * LEDGER_PAGE_SIZE,
+    safePage * LEDGER_PAGE_SIZE,
+  )
 
   const handleExportCsv = () => {
     const orderedChronological = [...visibleEntries].reverse()
@@ -591,7 +601,7 @@ function PartyLedgerDetailPage() {
             <>
               {/* Mobile ledger card layout */}
               <div className="space-y-3 sm:hidden">
-                {visibleEntries.map((entry) => {
+                {pagedEntries.map((entry) => {
                   const rb = entry.runningBalancePaise ?? 0
                   const isCashIn = entry.type === 'you_got'
                   return (
@@ -700,7 +710,7 @@ function PartyLedgerDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {visibleEntries.map((entry) => {
+                  {pagedEntries.map((entry) => {
                     const rb = entry.runningBalancePaise ?? 0
                     return (
                       <tr key={entry.id}>
@@ -790,6 +800,14 @@ function PartyLedgerDetailPage() {
             </>
           )}
         </CardContent>
+        {totalPages > 1 && (
+          <Pagination
+            page={safePage}
+            totalPages={totalPages}
+            total={visibleEntries.length}
+            onPageChange={setPage}
+          />
+        )}
       </Card>
 
       <KhataEntryFormModal
