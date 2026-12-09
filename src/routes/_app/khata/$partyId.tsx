@@ -259,32 +259,32 @@ function PartyLedgerDetailPage() {
           >
             Download PDF
           </Button>
-          <Button
-            size="sm"
-            variant="success"
-            className="hidden sm:inline-flex"
-            leftIcon={<ArrowDownLeft className="h-3.5 w-3.5" />}
-            onClick={() => {
-              setEditingEntry(null)
-              setEntryDefaultType('you_got')
-              setEntryModalOpen(true)
-            }}
-          >
-            Cash In
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            className="hidden sm:inline-flex"
-            leftIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
-            onClick={() => {
-              setEditingEntry(null)
-              setEntryDefaultType('you_gave')
-              setEntryModalOpen(true)
-            }}
-          >
-            Cash Out
-          </Button>
+          <div className="hidden sm:flex sm:gap-2">
+            <Button
+              size="sm"
+              variant="success"
+              leftIcon={<ArrowDownLeft className="h-3.5 w-3.5" />}
+              onClick={() => {
+                setEditingEntry(null)
+                setEntryDefaultType('you_got')
+                setEntryModalOpen(true)
+              }}
+            >
+              Cash In
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              leftIcon={<ArrowUpRight className="h-3.5 w-3.5" />}
+              onClick={() => {
+                setEditingEntry(null)
+                setEntryDefaultType('you_gave')
+                setEntryModalOpen(true)
+              }}
+            >
+              Cash Out
+            </Button>
+          </div>
         </div>
       </div>
 
