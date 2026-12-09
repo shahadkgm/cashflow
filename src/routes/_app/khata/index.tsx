@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit2,
+  Filter,
   Plus,
   Search,
   Trash2,
@@ -69,6 +70,7 @@ function KhataPartiesPage() {
   const [startDateKey, setStartDateKey] = useState(todayKey)
   const [endDateKey, setEndDateKey] = useState(todayKey)
   const [partyPage, setPartyPage] = useState(1)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [partyModalOpen, setPartyModalOpen] = useState(false)
   const [defaultPartyType, setDefaultPartyType] = useState<PartyType>('customer')
   const [editingParty, setEditingParty] = useState<PartyDTO | null>(null)
@@ -242,125 +244,149 @@ function KhataPartiesPage() {
       </div>
 
       {/* Filters */}
-      <Card className="p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative min-w-[220px] flex-1 max-w-md">
+      <Card className="p-3 sm:p-4">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by party name or phone..."
-              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPartyPage(1)
+              }}
+              placeholder="Search Customer / Party..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-24 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              className={`absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                filtersOpen
+                  ? 'bg-[#5537EE] text-white'
+                  : 'text-[#5537EE] hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Filter className="h-3.5 w-3.5" />
+              <span>Filters</span>
+            </button>
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-              {(['all', 'customer', 'supplier'] as const).map((t) => (
+        {filtersOpen && (
+          <div className="mt-3 space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+                {(['all', 'customer', 'supplier'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setTypeFilter(t)
+                      setPartyPage(1)
+                    }}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition cursor-pointer ${
+                      typeFilter === t
+                        ? 'bg-[#5537EE] text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                    }`}
+                  >
+                    {t === 'all' ? 'All Parties' : `${t}s`}
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeArchived}
+                  onChange={(e) => setIncludeArchived(e.target.checked)}
+                  className="rounded border-slate-300 text-[#5537EE]"
+                />
+                Show Archived
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-medium text-slate-500 mr-1">
+                  Daily / Range:
+                </span>
+                <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStartDateKey(todayKey)
+                      setEndDateKey(todayKey)
+                    }}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                      isTodayMode
+                        ? 'bg-[#5537EE] text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                    }`}
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStartDateKey('')
+                      setEndDateKey('')
+                    }}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                      isAllTimeMode
+                        ? 'bg-[#5537EE] text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                    }`}
+                  >
+                    All Time
+                  </button>
+                </div>
                 <button
-                  key={t}
                   type="button"
-                  onClick={() => setTypeFilter(t)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition cursor-pointer ${
-                    typeFilter === t
-                      ? 'bg-[#5537EE] text-white'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                  }`}
+                  onClick={() => shiftDay(-1)}
+                  title="Previous day"
+                  aria-label="Previous day"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                 >
-                  {t === 'all' ? 'All Parties' : `${t}s`}
+                  <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
-              ))}
-            </div>
-
-            <label className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeArchived}
-                onChange={(e) => setIncludeArchived(e.target.checked)}
-                className="rounded border-slate-300 text-[#5537EE]"
-              />
-              Show Archived
-            </label>
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:flex-wrap sm:items-center dark:border-slate-800">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-slate-500 mr-1">Daily / Range:</span>
-            <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => {
-                  setStartDateKey(todayKey)
-                  setEndDateKey(todayKey)
-                }}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                  isTodayMode
-                    ? 'bg-[#5537EE] text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStartDateKey('')
-                  setEndDateKey('')
-                }}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                  isAllTimeMode
-                    ? 'bg-[#5537EE] text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                All Time
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => shiftDay(-1)}
-              title="Previous day"
-              aria-label="Previous day"
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => shiftDay(1)}
-              title="Next day"
-              aria-label="Next day"
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
-              <span className="text-[11px] text-slate-400 sm:hidden">From</span>
-              <input
-                type="date"
-                value={startDateKey}
-                onChange={(e) => setStartDateKey(e.target.value)}
-                aria-label="From date"
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </div>
-            <span className="hidden text-xs text-slate-400 sm:inline">to</span>
-            <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
-              <span className="text-[11px] text-slate-400 sm:hidden">To</span>
-              <input
-                type="date"
-                value={endDateKey}
-                onChange={(e) => setEndDateKey(e.target.value)}
-                aria-label="To date"
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
+                <button
+                  type="button"
+                  onClick={() => shiftDay(1)}
+                  title="Next day"
+                  aria-label="Next day"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
+                  <span className="text-[11px] text-slate-400 sm:hidden">From</span>
+                  <input
+                    type="date"
+                    value={startDateKey}
+                    onChange={(e) => setStartDateKey(e.target.value)}
+                    aria-label="From date"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+                <span className="hidden text-xs text-slate-400 sm:inline">to</span>
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
+                  <span className="text-[11px] text-slate-400 sm:hidden">To</span>
+                  <input
+                    type="date"
+                    value={endDateKey}
+                    onChange={(e) => setEndDateKey(e.target.value)}
+                    aria-label="To date"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </Card>
 
       {/* Parties List */}
