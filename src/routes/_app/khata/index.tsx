@@ -191,57 +191,63 @@ function KhataPartiesPage() {
         </div>
       </div>
 
-      {/* Summary Bar (Tally: Cash In - Cash Out = Balance) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">
-            {isAllTimeMode ? 'Total Cash In' : 'Cash In'}
+      {/* Compact Summary Card (Tally: Cash In - Cash Out = Balance) */}
+      <Card className="p-4">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:text-center dark:divide-slate-800">
+          <div className="flex items-center justify-between py-2 first:pt-0 sm:block sm:px-2 sm:py-0">
+            <div className="text-sm font-medium text-slate-500">
+              Cash In
+            </div>
+            <div className="text-lg font-bold text-emerald-600 tabular-nums sm:mt-1 sm:text-xl">
+              {formatINR(data.totalCashInPaise, {
+                minDecimals: data.maxDecimalPlaces,
+              })}
+            </div>
           </div>
-          <div className="mt-1.5 text-xl font-bold text-emerald-600 tabular-nums">
-            {formatINR(data.totalCashInPaise, {
-              minDecimals: data.maxDecimalPlaces,
-            })}
+          <div className="flex items-center justify-between py-2 sm:block sm:px-2 sm:py-0">
+            <div className="text-sm font-medium text-slate-500">
+              Cash Out
+            </div>
+            <div className="text-lg font-bold text-rose-600 tabular-nums sm:mt-1 sm:text-xl">
+              {formatINR(data.totalCashOutPaise, {
+                minDecimals: data.maxDecimalPlaces,
+              })}
+            </div>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {dateScopeLabel}
+          <div className="flex items-center justify-between py-2 last:pb-0 sm:block sm:px-2 sm:py-0">
+            <div className="text-sm font-medium text-slate-500">
+              Balance
+            </div>
+            <div
+              className={`text-lg font-bold tabular-nums sm:mt-1 sm:text-xl ${
+                data.netCashBalancePaise >= 0 ? 'text-emerald-600' : 'text-rose-600'
+              }`}
+            >
+              {formatINR(data.netCashBalancePaise, {
+                showSign: true,
+                minDecimals: data.maxDecimalPlaces,
+              })}
+            </div>
           </div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">
-            {isAllTimeMode ? 'Total Cash Out' : 'Cash Out'}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs dark:border-slate-800">
+          <span className="text-slate-400">{dateScopeLabel}</span>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/khata-categories"
+              className="font-semibold text-[#5537EE] hover:underline dark:text-indigo-300"
+            >
+              Category Amounts →
+            </Link>
+            <Link
+              to="/reports"
+              className="font-semibold text-[#5537EE] hover:underline dark:text-indigo-300"
+            >
+              View Details →
+            </Link>
           </div>
-          <div className="mt-1.5 text-xl font-bold text-rose-600 tabular-nums">
-            {formatINR(data.totalCashOutPaise, {
-              minDecimals: data.maxDecimalPlaces,
-            })}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {dateScopeLabel}
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">
-            Balance (Cash In − Cash Out)
-          </div>
-          <div
-            className={`mt-1.5 text-xl font-bold tabular-nums ${
-              data.netCashBalancePaise >= 0 ? 'text-emerald-600' : 'text-rose-600'
-            }`}
-          >
-            {formatINR(data.netCashBalancePaise, {
-              showSign: true,
-              minDecimals: data.maxDecimalPlaces,
-            })}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {data.netCashBalancePaise > 0
-              ? 'Cash In surplus (Advance)'
-              : data.netCashBalancePaise < 0
-                ? 'Excess Cash Out (Due)'
-                : 'Settled'}
-          </div>
-        </Card>
-      </div>
+        </div>
+      </Card>
 
       {/* Filters */}
       <Card className="p-3 sm:p-4">
@@ -414,157 +420,63 @@ function KhataPartiesPage() {
             />
           ) : (
             <>
-              {/* Mobile card layout */}
-              <div className="space-y-3 sm:hidden">
+              {/* Mobile simplified list layout */}
+              <div className="divide-y divide-slate-100 sm:hidden dark:divide-slate-800">
                 {pagedParties.map((party) => {
                   const isPositive = party.netBalancePaise > 0
                   const isNegative = party.netBalancePaise < 0
-                  const PARTY_PAGE_SIZE = 10
-  const partyTotalPages = Math.max(1, Math.ceil(data.parties.length / PARTY_PAGE_SIZE))
-  const safePartyPage = Math.min(partyPage, partyTotalPages)
-  const pagedParties = data.parties.slice(
-    (safePartyPage - 1) * PARTY_PAGE_SIZE,
-    safePartyPage * PARTY_PAGE_SIZE,
-  )
-
-  return (
-                    <div
+                  const initial = party.name.trim()[0]?.toUpperCase() || 'P'
+                  return (
+                    <Link
                       key={party.id}
-                      className="rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900/60"
+                      to="/khata/$partyId"
+                      params={{ partyId: party.id }}
+                      className="flex items-center justify-between gap-3 py-3.5 active:bg-slate-50 dark:active:bg-slate-800/40"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <Link
-                          to="/khata/$partyId"
-                          params={{ partyId: party.id }}
-                          className="min-w-0 flex-1"
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-bold text-white ${
+                            party.type === 'customer'
+                              ? 'bg-[#5537EE]'
+                              : 'bg-amber-500'
+                          }`}
                         >
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate font-semibold text-sm text-slate-900 dark:text-slate-100">
-                              {party.name}
-                            </span>
-                            <Badge tone={party.type === 'customer' ? 'brand' : 'orange'}>
-                              {party.type === 'customer' ? 'Customer' : 'Supplier'}
-                            </Badge>
-                            {party.isArchived && <Badge tone="neutral">Archived</Badge>}
+                          {initial}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-base font-semibold text-slate-900 dark:text-slate-100">
+                            {party.name}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-slate-500">
-                            {party.phone || 'No phone'}
-                            {party.lastTransactionDateKey &&
-                              ` • ${formatDisplayDate(party.lastTransactionDateKey)}`}
-                          </div>
-                        </Link>
-                        <div className="text-right shrink-0">
-                          <div
-                            className={`text-sm font-bold tabular-nums ${
-                              isPositive
-                                ? 'text-emerald-600'
-                                : isNegative
-                                  ? 'text-rose-600'
-                                  : 'text-slate-500'
-                            }`}
-                          >
-                            {formatINR(party.netBalancePaise, {
-                              showSign: true,
-                              minDecimals: party.maxDecimalPlaces,
-                            })}
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            {isPositive ? 'Advance' : isNegative ? 'Due' : 'Settled'}
+                          <div className="text-xs text-slate-400">
+                            {party.lastTransactionDateKey
+                              ? formatDisplayDate(party.lastTransactionDateKey)
+                              : party.type === 'customer'
+                                ? 'Customer'
+                                : 'Supplier'}
                           </div>
                         </div>
                       </div>
 
-                      <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 text-xs dark:bg-slate-800/50">
-                        <div>
-                          <div className="text-[10px] text-slate-400">Cash In</div>
-                          <div className="font-semibold tabular-nums text-emerald-600">
-                            {formatINR(party.totalYouGotPaise, {
-                              minDecimals: party.maxDecimalPlaces,
-                            })}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-[10px] text-slate-400">Cash Out</div>
-                          <div className="font-semibold tabular-nums text-rose-600">
-                            {formatINR(party.totalYouGavePaise, {
-                              minDecimals: party.maxDecimalPlaces,
-                            })}
-                          </div>
-                        </div>
-                        {!isAllTimeMode && (
-                          <div className="col-span-2 flex items-center justify-between border-t border-slate-200/70 pt-1.5 dark:border-slate-700/70">
-                            <span className="text-[10px] text-slate-400">
-                              All-Time Balance
-                            </span>
-                            <span
-                              className={`font-bold tabular-nums ${
-                                (party.allTimeBalancePaise ?? 0) > 0
-                                  ? 'text-emerald-600'
-                                  : (party.allTimeBalancePaise ?? 0) < 0
-                                    ? 'text-rose-600'
-                                    : 'text-slate-500'
-                              }`}
-                            >
-                              {formatINR(party.allTimeBalancePaise ?? 0, {
-                                showSign: true,
-                                minDecimals: party.allTimeMaxDecimalPlaces,
-                              })}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="mt-2.5 flex items-center justify-between gap-2">
-                        <Link
-                          to="/khata/$partyId"
-                          params={{ partyId: party.id }}
-                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+                      <div className="shrink-0 text-right">
+                        <div
+                          className={`text-base font-bold tabular-nums ${
+                            isPositive
+                              ? 'text-emerald-600'
+                              : isNegative
+                                ? 'text-rose-600'
+                                : 'text-slate-500'
+                          }`}
                         >
-                          Open Ledger
-                        </Link>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            title="Edit party"
-                            onClick={() => {
-                              setEditingParty(party)
-                              setPartyModalOpen(true)
-                            }}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
-                          >
-                            <Edit2 className="h-4 w-4" />
-                          </button>
-                          <button
-                            type="button"
-                            title={party.isArchived ? 'Restore party' : 'Archive party'}
-                            onClick={async () => {
-                              await archiveParty.mutateAsync({
-                                id: party.id,
-                                isArchived: !party.isArchived,
-                              })
-                              toast.success(
-                                party.isArchived ? 'Party restored' : 'Party archived',
-                              )
-                            }}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
-                          >
-                            {party.isArchived ? (
-                              <ArchiveRestore className="h-4 w-4" />
-                            ) : (
-                              <Archive className="h-4 w-4" />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            title="Delete party"
-                            onClick={() => setDeletingParty(party)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          {formatINR(party.netBalancePaise, {
+                            showSign: true,
+                            minDecimals: party.maxDecimalPlaces,
+                          })}
+                        </div>
+                        <div className="text-xs text-slate-400">
+                          {isPositive ? 'Advance' : isNegative ? 'Due' : 'Settled'}
                         </div>
                       </div>
-                    </div>
+                    </Link>
                   )
                 })}
               </div>
