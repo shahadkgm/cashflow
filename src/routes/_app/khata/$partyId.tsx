@@ -63,6 +63,7 @@ function PartyLedgerDetailPage() {
   const [endDateKey, setEndDateKey] = useState(todayKey)
   const [page, setPage] = useState(1)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [showCategories, setShowCategories] = useState(false)
   const [entryModalOpen, setEntryModalOpen] = useState(false)
   const [entryDefaultType, setEntryDefaultType] = useState<KhataEntryType>('you_gave')
   const [editingEntry, setEditingEntry] = useState<KhataEntryDTO | null>(null)
@@ -485,6 +486,19 @@ function PartyLedgerDetailPage() {
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
+              {categorySummaries.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowCategories((v) => !v)}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                    showCategories
+                      ? 'border-[#5537EE] bg-[#5537EE] text-white'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {showCategories ? 'Hide Categories' : 'Category Amounts'}
+                </button>
+              )}
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <select
@@ -542,8 +556,8 @@ function PartyLedgerDetailPage() {
         )}
       </Card>
 
-      {/* Category-wise Amounts */}
-      {categorySummaries.length > 0 && (
+      {/* Category-wise Amounts (shown only when toggled) */}
+      {showCategories && categorySummaries.length > 0 && (
         <Card className="no-print">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, Search, Tags } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Filter, Search, Tags } from 'lucide-react'
 import { useState } from 'react'
 import {
   Card,
@@ -34,6 +34,7 @@ function KhataCategoriesPage() {
   const [startDateKey, setStartDateKey] = useState(todayKey)
   const [endDateKey, setEndDateKey] = useState(todayKey)
   const [page, setPage] = useState(1)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const partiesQuery = useQuery(
     partiesListQueryOptions({
@@ -106,145 +107,160 @@ function KhataCategoriesPage() {
         </div>
       </div>
 
-      {/* Summary Bar */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">
-            {isAllTimeMode ? 'Total Cash In' : 'Cash In'}
-          </div>
-          <div className="mt-1.5 text-xl font-bold text-emerald-600 tabular-nums">
-            {formatINR(data.totalCashInPaise, {
-              minDecimals: data.maxDecimalPlaces,
-            })}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">{dateScopeLabel}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">
-            {isAllTimeMode ? 'Total Cash Out' : 'Cash Out'}
-          </div>
-          <div className="mt-1.5 text-xl font-bold text-rose-600 tabular-nums">
-            {formatINR(data.totalCashOutPaise, {
-              minDecimals: data.maxDecimalPlaces,
-            })}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">{dateScopeLabel}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs font-medium text-slate-500">
-            Balance (Cash In − Cash Out)
-          </div>
-          <div
-            className={`mt-1.5 text-xl font-bold tabular-nums ${
-              data.netCashBalancePaise >= 0 ? 'text-emerald-600' : 'text-rose-600'
-            }`}
-          >
-            {formatINR(data.netCashBalancePaise, {
-              showSign: true,
-              minDecimals: data.maxDecimalPlaces,
-            })}
-          </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            {data.netCashBalancePaise > 0
-              ? 'Cash In surplus (Advance)'
-              : data.netCashBalancePaise < 0
-                ? 'Excess Cash Out (Due)'
-                : 'Settled'}
-          </div>
-        </Card>
-      </div>
-
-      {/* Filters */}
+      {/* Compact Summary Card */}
       <Card className="p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="relative min-w-[220px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setPage(1)
-              }}
-              placeholder="Search category name..."
-              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => {
-                  setStartDateKey(todayKey)
-                  setEndDateKey(todayKey)
-                  setPage(1)
-                }}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                  isTodayMode
-                    ? 'bg-[#5537EE] text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStartDateKey('')
-                  setEndDateKey('')
-                  setPage(1)
-                }}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                  isAllTimeMode
-                    ? 'bg-[#5537EE] text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
-                }`}
-              >
-                All Time
-              </button>
+        <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:text-center dark:divide-slate-800">
+          <div className="flex items-center justify-between py-2 first:pt-0 sm:block sm:px-2 sm:py-0">
+            <div className="text-sm font-medium text-slate-500">Cash In</div>
+            <div className="text-lg font-bold text-emerald-600 tabular-nums sm:mt-1 sm:text-xl">
+              {formatINR(data.totalCashInPaise, {
+                minDecimals: data.maxDecimalPlaces,
+              })}
             </div>
-            <button
-              type="button"
-              onClick={() => shiftDay(-1)}
-              title="Previous day"
-              aria-label="Previous day"
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+          </div>
+          <div className="flex items-center justify-between py-2 sm:block sm:px-2 sm:py-0">
+            <div className="text-sm font-medium text-slate-500">Cash Out</div>
+            <div className="text-lg font-bold text-rose-600 tabular-nums sm:mt-1 sm:text-xl">
+              {formatINR(data.totalCashOutPaise, {
+                minDecimals: data.maxDecimalPlaces,
+              })}
+            </div>
+          </div>
+          <div className="flex items-center justify-between py-2 last:pb-0 sm:block sm:px-2 sm:py-0">
+            <div className="text-sm font-medium text-slate-500">Balance</div>
+            <div
+              className={`text-lg font-bold tabular-nums sm:mt-1 sm:text-xl ${
+                data.netCashBalancePaise >= 0 ? 'text-emerald-600' : 'text-rose-600'
+              }`}
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => shiftDay(1)}
-              title="Next day"
-              aria-label="Next day"
-              className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-            <input
-              type="date"
-              value={startDateKey}
-              onChange={(e) => {
-                setStartDateKey(e.target.value)
-                setPage(1)
-              }}
-              aria-label="From date"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
-            <span className="text-xs text-slate-400">to</span>
-            <input
-              type="date"
-              value={endDateKey}
-              onChange={(e) => {
-                setEndDateKey(e.target.value)
-                setPage(1)
-              }}
-              aria-label="To date"
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-            />
+              {formatINR(data.netCashBalancePaise, {
+                showSign: true,
+                minDecimals: data.maxDecimalPlaces,
+              })}
+            </div>
           </div>
         </div>
+        <div className="mt-3 border-t border-slate-100 pt-2.5 text-xs text-slate-400 dark:border-slate-800">
+          {dateScopeLabel}
+        </div>
+      </Card>
+
+      {/* Filters */}
+      <Card className="p-3 sm:p-4">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
+            placeholder="Search category name..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-24 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          />
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={`absolute right-1.5 top-1.5 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+              filtersOpen
+                ? 'bg-[#5537EE] text-white'
+                : 'text-[#5537EE] hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Filter className="h-3.5 w-3.5" />
+            <span>Filters</span>
+          </button>
+        </div>
+
+        {filtersOpen && (
+          <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:flex-wrap sm:items-center dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-medium text-slate-500 mr-1">
+                Daily / Range:
+              </span>
+              <div className="flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDateKey(todayKey)
+                    setEndDateKey(todayKey)
+                    setPage(1)
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                    isTodayMode
+                      ? 'bg-[#5537EE] text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                  }`}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDateKey('')
+                    setEndDateKey('')
+                    setPage(1)
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                    isAllTimeMode
+                      ? 'bg-[#5537EE] text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                  }`}
+                >
+                  All Time
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => shiftDay(-1)}
+                title="Previous day"
+                aria-label="Previous day"
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => shiftDay(1)}
+                title="Next day"
+                aria-label="Next day"
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
+                <span className="text-[11px] text-slate-400 sm:hidden">From</span>
+                <input
+                  type="date"
+                  value={startDateKey}
+                  onChange={(e) => {
+                    setStartDateKey(e.target.value)
+                    setPage(1)
+                  }}
+                  aria-label="From date"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+              <span className="hidden text-xs text-slate-400 sm:inline">to</span>
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
+                <span className="text-[11px] text-slate-400 sm:hidden">To</span>
+                <input
+                  type="date"
+                  value={endDateKey}
+                  onChange={(e) => {
+                    setEndDateKey(e.target.value)
+                    setPage(1)
+                  }}
+                  aria-label="To date"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Category Table & Mobile Cards */}
