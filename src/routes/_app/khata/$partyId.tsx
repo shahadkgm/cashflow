@@ -17,7 +17,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { KhataEntryFormModal } from '@/client/components/forms/KhataEntryFormModal'
 import { Badge } from '@/client/components/ui/Badge'
@@ -69,6 +69,12 @@ function PartyLedgerDetailPage() {
   const [editingEntry, setEditingEntry] = useState<KhataEntryDTO | null>(null)
   const [viewingEntry, setViewingEntry] = useState<KhataEntryDTO | null>(null)
   const [deletingEntry, setDeletingEntry] = useState<KhataEntryDTO | null>(null)
+  const [selectionMode, setSelectionMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const longPressTriggeredRef = useRef(false)
 
   const ledgerQuery = useQuery(
     partyLedgerQueryOptions({
@@ -186,6 +192,72 @@ function PartyLedgerDetailPage() {
     (safePage - 1) * LEDGER_PAGE_SIZE,
     safePage * LEDGER_PAGE_SIZE,
   )
+
+  const allVisibleSelected =
+    pagedEntries.length > 0 &&
+    pagedEntries.every((e) => selectedIds.has(e.id))
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds(new Set())
+    } else {
+      setSelectedIds(new Set(pagedEntries.map((e) => e.id)))
+    }
+  }
+
+  const handleBulkDeleteConfirm = async () => {
+    if (selectedIds.size === 0) return
+    setBulkDeleting(true)
+    try {
+      const ids = Array.from(selectedIds)
+      for (const id of ids) {
+        await deleteEntry.mutateAsync({ id })
+      }
+      toast.success(`Deleted ${ids.length} ${ids.length === 1 ? 'entry' : 'entries'}`)
+      setSelectedIds(new Set())
+      setSelectionMode(false)
+      setBulkDeleteOpen(false)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete selected entries')
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
+
+  const startLongPress = (id: string) => {
+    longPressTriggeredRef.current = false
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current)
+    longPressTimerRef.current = setTimeout(() => {
+      longPressTriggeredRef.current = true
+      setSelectionMode(true)
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        next.add(id)
+        return next
+      })
+    }, 400)
+  }
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current)
+      longPressTimerRef.current = null
+    }
+  }
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false)
+    setSelectedIds(new Set())
+  }
 
   const handleExportCsv = () => {
     const orderedChronological = [...visibleEntries].reverse()
@@ -630,7 +702,51 @@ function PartyLedgerDetailPage() {
       {/* Ledger Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Date-wise Ledger ({visibleEntries.length} entries)</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Date-wise Ledger ({visibleEntries.length} entries)</CardTitle>
+            {pagedEntries.length > 0 && (
+              <div className="no-print flex items-center gap-2">
+                {!selectionMode ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectionMode(true)}
+                  >
+                    Select
+                  </Button>
+                ) : (
+                  <>
+                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleSelectAll}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-[#5537EE]"
+                      />
+                      Select All
+                    </label>
+                    {selectedIds.size > 0 && (
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                        onClick={() => setBulkDeleteOpen(true)}
+                      >
+                        Delete ({selectedIds.size})
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={exitSelectionMode}
+                    >
+                      Cancel
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {visibleEntries.length === 0 ? (
@@ -651,14 +767,42 @@ function PartyLedgerDetailPage() {
                   {pagedEntries.map((entry) => {
                     const rb = entry.runningBalancePaise ?? 0
                     const isCashIn = entry.type === 'you_got'
+                    const isSelected = selectedIds.has(entry.id)
                     return (
-                      <button
+                      <div
                         key={entry.id}
-                        type="button"
-                        onClick={() => setViewingEntry(entry)}
-                        className="grid w-full grid-cols-12 items-center gap-2 py-3.5 text-left active:bg-slate-50 dark:active:bg-slate-800/40 cursor-pointer"
+                        onTouchStart={() => startLongPress(entry.id)}
+                        onTouchEnd={cancelLongPress}
+                        onTouchMove={cancelLongPress}
+                        onMouseDown={() => startLongPress(entry.id)}
+                        onMouseUp={cancelLongPress}
+                        onMouseLeave={cancelLongPress}
+                        className={`grid w-full grid-cols-12 items-center gap-2 py-3.5 text-left select-none ${
+                          isSelected ? 'bg-indigo-50/50 dark:bg-indigo-950/20' : ''
+                        }`}
                       >
-                        <div className="col-span-6 min-w-0">
+                        {selectionMode && (
+                          <div className="col-span-1 flex items-center justify-center">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectOne(entry.id)}
+                              aria-label={`Select ${entry.description || 'entry'}`}
+                              className="h-4 w-4 rounded border-slate-300 text-[#5537EE] cursor-pointer"
+                            />
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (longPressTriggeredRef.current) return
+                            if (selectionMode) toggleSelectOne(entry.id)
+                            else setViewingEntry(entry)
+                          }}
+                          className={`${
+                            selectionMode ? 'col-span-5' : 'col-span-6'
+                          } min-w-0 text-left cursor-pointer`}
+                        >
                           <div className="text-xs text-slate-400">
                             {formatDisplayDate(entry.dateKey)}
                           </div>
@@ -673,22 +817,38 @@ function PartyLedgerDetailPage() {
                               {entry.notes}
                             </div>
                           )}
-                        </div>
-                        <div className="col-span-3 text-right text-base font-bold tabular-nums text-rose-600">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (longPressTriggeredRef.current) return
+                            if (selectionMode) toggleSelectOne(entry.id)
+                            else setViewingEntry(entry)
+                          }}
+                          className="col-span-3 text-right text-base font-bold tabular-nums text-rose-600 cursor-pointer"
+                        >
                           {!isCashIn
                             ? formatINR(entry.amountPaise, {
                                 minDecimals: entry.decimalPlaces,
                               })
                             : ''}
-                        </div>
-                        <div className="col-span-3 text-right text-base font-bold tabular-nums text-emerald-600">
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (longPressTriggeredRef.current) return
+                            if (selectionMode) toggleSelectOne(entry.id)
+                            else setViewingEntry(entry)
+                          }}
+                          className="col-span-3 text-right text-base font-bold tabular-nums text-emerald-600 cursor-pointer"
+                        >
                           {isCashIn
                             ? formatINR(entry.amountPaise, {
                                 minDecimals: entry.decimalPlaces,
                               })
                             : ''}
-                        </div>
-                      </button>
+                        </button>
+                      </div>
                     )
                   })}
                 </div>
@@ -699,6 +859,17 @@ function PartyLedgerDetailPage() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
+                    {selectionMode && (
+                      <th className="no-print pb-3 pr-2 w-8">
+                        <input
+                          type="checkbox"
+                          checked={allVisibleSelected}
+                          onChange={toggleSelectAll}
+                          aria-label="Select all entries"
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-[#5537EE] cursor-pointer"
+                        />
+                      </th>
+                    )}
                     <th className="pb-3 font-medium">Date</th>
                     <th className="pb-3 font-medium">Category</th>
                     <th className="pb-3 text-right font-medium">Cash In</th>
@@ -712,6 +883,17 @@ function PartyLedgerDetailPage() {
                     const rb = entry.runningBalancePaise ?? 0
                     return (
                       <tr key={entry.id}>
+                        {selectionMode && (
+                          <td className="no-print py-3.5 pr-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(entry.id)}
+                              onChange={() => toggleSelectOne(entry.id)}
+                              aria-label={`Select ${entry.description || 'entry'}`}
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-[#5537EE] cursor-pointer"
+                            />
+                          </td>
+                        )}
                         <td className="py-3.5 whitespace-nowrap text-slate-500">
                           <div>{formatDisplayDate(entry.dateKey)}</div>
                         </td>
@@ -887,6 +1069,16 @@ function PartyLedgerDetailPage() {
         title="Reverse & Delete Entry"
         confirmLabel="Reverse Entry"
         message="Deleting this Khata entry will also remove any linked CashBook entry and recalculate the party balance."
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDeleteConfirm}
+        loading={bulkDeleting}
+        title={`Delete ${selectedIds.size} Selected ${selectedIds.size === 1 ? 'Entry' : 'Entries'}`}
+        confirmLabel={`Delete (${selectedIds.size})`}
+        message={`Are you sure you want to delete ${selectedIds.size} selected ${selectedIds.size === 1 ? 'entry' : 'entries'}? Any linked CashBook entries will also be removed and the party balance recalculated.`}
       />
 
       {/* Big Mobile Cash In / Cash Out Bottom Bar */}
