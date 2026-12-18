@@ -156,6 +156,7 @@ export function downloadPartyLedgerPdf(params: {
     styles: {
       font: 'helvetica',
       fontSize: 9,
+      fontStyle: 'bold',
       cellPadding: 2.8,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
@@ -205,9 +206,9 @@ export function downloadPartyLedgerPdf(params: {
 
   const balanceLabel =
     netBalancePaise > 0
-      ? 'Balance (To you)'
+      ? 'Balance (To me)'
       : netBalancePaise < 0
-        ? 'Balance (To me)'
+        ? 'Balance (To you)'
         : 'Balance'
 
   const summaryWidth = 96
@@ -251,6 +252,7 @@ export function downloadPartyLedgerPdf(params: {
     styles: {
       font: 'helvetica',
       fontSize: 9.5,
+      fontStyle: 'bold',
       cellPadding: 2.5,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
@@ -350,6 +352,7 @@ export function downloadCashBookPdf(params: {
     styles: {
       font: 'helvetica',
       fontSize: 9,
+      fontStyle: 'bold',
       cellPadding: 2.8,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
@@ -404,6 +407,7 @@ export function downloadCashBookPdf(params: {
     styles: {
       font: 'helvetica',
       fontSize: 9.5,
+      fontStyle: 'bold',
       cellPadding: 2.5,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
@@ -482,6 +486,7 @@ export function downloadTransactionsPdf(params: {
     styles: {
       font: 'helvetica',
       fontSize: 9,
+      fontStyle: 'bold',
       cellPadding: 2.8,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
@@ -533,6 +538,7 @@ export function downloadTransactionsPdf(params: {
     styles: {
       font: 'helvetica',
       fontSize: 9.5,
+      fontStyle: 'bold',
       cellPadding: 2.5,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,

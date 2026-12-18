@@ -31,8 +31,8 @@ const PAGE_SIZE = 15
 function KhataCategoriesPage() {
   const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
-  const [startDateKey, setStartDateKey] = useState(todayKey)
-  const [endDateKey, setEndDateKey] = useState(todayKey)
+  const [startDateKey, setStartDateKey] = useState('')
+  const [endDateKey, setEndDateKey] = useState('')
   const [page, setPage] = useState(1)
   const [filtersOpen, setFiltersOpen] = useState(false)
 

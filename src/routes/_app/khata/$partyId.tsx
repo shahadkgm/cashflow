@@ -424,9 +424,9 @@ function PartyLedgerDetailPage() {
                   }`}
                 >
                   {party.netBalancePaise > 0
-                    ? 'to you'
+                    ? 'to me'
                     : party.netBalancePaise < 0
-                      ? 'to me'
+                      ? 'to you'
                       : 'Settled'}
                 </span>
                 <span className="text-[10px] text-slate-400">
@@ -492,7 +492,7 @@ function PartyLedgerDetailPage() {
                       : 'text-slate-500'
                 }`}
               >
-                {net > 0 ? 'to you' : net < 0 ? 'to me' : 'Settled'}
+                {net > 0 ? 'to me' : net < 0 ? 'to you' : 'Settled'}
               </div>
             </div>
           </div>
@@ -851,7 +851,7 @@ function PartyLedgerDetailPage() {
                                     : 'text-slate-400'
                               }`}
                             >
-                              {rb > 0 ? 'to you' : rb < 0 ? 'to me' : 'Settled'}
+                              {rb > 0 ? 'to me' : rb < 0 ? 'to you' : 'Settled'}
                             </span>
                           </div>
                           <div className="mt-0.5 truncate text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -990,7 +990,7 @@ function PartyLedgerDetailPage() {
                                   : 'text-slate-400'
                             }`}
                           >
-                            {rb > 0 ? 'to you' : rb < 0 ? 'to me' : 'Settled'}
+                            {rb > 0 ? 'to me' : rb < 0 ? 'to you' : 'Settled'}
                           </div>
                         </td>
                         <td className="no-print py-3.5 text-right">
