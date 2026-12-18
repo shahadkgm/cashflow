@@ -67,8 +67,8 @@ function KhataPartiesPage() {
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | PartyType>('all')
   const [includeArchived, setIncludeArchived] = useState(false)
-  const [startDateKey, setStartDateKey] = useState(todayKey)
-  const [endDateKey, setEndDateKey] = useState(todayKey)
+  const [startDateKey, setStartDateKey] = useState('')
+  const [endDateKey, setEndDateKey] = useState('')
   const [partyPage, setPartyPage] = useState(1)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [partyModalOpen, setPartyModalOpen] = useState(false)
@@ -400,6 +400,17 @@ function KhataPartiesPage() {
         <CardHeader>
           <CardTitle>Party Ledgers ({data.parties.length})</CardTitle>
         </CardHeader>
+        {partyTotalPages > 1 && (
+          <div className="sm:hidden">
+            <Pagination
+              placement="top"
+              page={safePartyPage}
+              totalPages={partyTotalPages}
+              total={data.parties.length}
+              onPageChange={setPartyPage}
+            />
+          </div>
+        )}
         <CardContent>
           {data.parties.length === 0 ? (
             <EmptyState
@@ -473,7 +484,7 @@ function KhataPartiesPage() {
                           })}
                         </div>
                         <div className="text-xs text-slate-400">
-                          {isPositive ? 'Advance' : isNegative ? 'Due' : 'Settled'}
+                          {isPositive ? 'to you' : isNegative ? 'to me' : 'Settled'}
                         </div>
                       </div>
                     </Link>
@@ -565,9 +576,9 @@ function KhataPartiesPage() {
                           </div>
                           <div className="text-[10px] text-slate-400">
                             {isPositive
-                              ? 'Advance'
+                              ? 'to you'
                               : isNegative
-                                ? 'Due'
+                                ? 'to me'
                                 : 'Settled'}
                           </div>
                         </td>
@@ -589,9 +600,9 @@ function KhataPartiesPage() {
                             </div>
                             <div className="text-[10px] text-slate-400">
                               {(party.allTimeBalancePaise ?? 0) > 0
-                                ? 'Advance'
+                                ? 'to you'
                                 : (party.allTimeBalancePaise ?? 0) < 0
-                                  ? 'Due'
+                                  ? 'to me'
                                   : 'Settled'}
                             </div>
                           </td>

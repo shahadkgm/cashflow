@@ -101,15 +101,23 @@ export function Pagination({
   totalPages,
   total,
   onPageChange,
+  placement = 'bottom',
 }: {
   page: number
   totalPages: number
   total: number
   onPageChange: (nextPage: number) => void
+  placement?: 'top' | 'bottom'
 }) {
   if (total <= 0) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400 ${
+        placement === 'top'
+          ? 'border-b border-slate-100'
+          : 'border-t border-slate-100'
+      }`}
+    >
       <span>
         Page <strong className="text-slate-800 dark:text-slate-200">{page}</strong> of{' '}
         <strong className="text-slate-800 dark:text-slate-200">{totalPages}</strong> ({total}{' '}

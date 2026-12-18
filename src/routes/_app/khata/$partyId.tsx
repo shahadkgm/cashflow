@@ -59,8 +59,8 @@ function PartyLedgerDetailPage() {
   const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
-  const [startDateKey, setStartDateKey] = useState(todayKey)
-  const [endDateKey, setEndDateKey] = useState(todayKey)
+  const [startDateKey, setStartDateKey] = useState('')
+  const [endDateKey, setEndDateKey] = useState('')
   const [page, setPage] = useState(1)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [showCategories, setShowCategories] = useState(false)
@@ -468,9 +468,9 @@ function PartyLedgerDetailPage() {
               </div>
               <div className="text-[10px] font-medium text-slate-500">
                 {net > 0
-                  ? 'Advance (Cash In > Out)'
+                  ? 'to you'
                   : net < 0
-                    ? 'Due (Cash Out > In)'
+                    ? 'to me'
                     : 'Settled'}
               </div>
             </div>
@@ -748,6 +748,17 @@ function PartyLedgerDetailPage() {
             )}
           </div>
         </CardHeader>
+        {totalPages > 1 && (
+          <div className="no-print sm:hidden">
+            <Pagination
+              placement="top"
+              page={safePage}
+              totalPages={totalPages}
+              total={visibleEntries.length}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
         <CardContent>
           {visibleEntries.length === 0 ? (
             <EmptyState
@@ -937,7 +948,7 @@ function PartyLedgerDetailPage() {
                             })}
                           </div>
                           <div className="text-[10px] text-slate-400">
-                            {rb > 0 ? 'Advance' : rb < 0 ? 'Due' : 'Settled'}
+                            {rb > 0 ? 'to you' : rb < 0 ? 'to me' : 'Settled'}
                           </div>
                         </td>
                         <td className="no-print py-3.5 text-right">

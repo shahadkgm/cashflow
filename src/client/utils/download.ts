@@ -148,7 +148,7 @@ export function downloadPartyLedgerPdf(params: {
   autoTable(doc, {
     startY,
     theme: 'grid',
-    head: [['', 'Date', 'Category', 'Cash In', 'Cash Out']],
+    head: [['', 'Date', 'Category', 'To you', 'To me']],
     body:
       bodyRows.length > 0
         ? bodyRows
@@ -203,6 +203,13 @@ export function downloadPartyLedgerPdf(params: {
   const previousBalancePaise = party.netBalancePaise - periodNet
   const netBalancePaise = party.netBalancePaise
 
+  const balanceLabel =
+    netBalancePaise > 0
+      ? 'Balance (To you)'
+      : netBalancePaise < 0
+        ? 'Balance (To me)'
+        : 'Balance'
+
   const summaryWidth = 96
   const marginX = (doc.internal.pageSize.getWidth() - summaryWidth) / 2
 
@@ -212,13 +219,13 @@ export function downloadPartyLedgerPdf(params: {
     theme: 'grid',
     body: [
       [
-        'Total Cash In',
+        'Total To you',
         formatIndianNumberPlain(filteredReceivedPaise, {
           minDecimals: cashInDecimals,
         }),
       ],
       [
-        'Total Cash Out',
+        'Total To me',
         formatIndianNumberPlain(filteredPaidPaise, {
           minDecimals: cashOutDecimals,
         }),
@@ -235,7 +242,7 @@ export function downloadPartyLedgerPdf(params: {
         ),
       ],
       [
-        'Balance',
+        balanceLabel,
         formatIndianNumberPlain(netBalancePaise, {
           minDecimals: maxDecimals,
         }),

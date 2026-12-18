@@ -273,6 +273,17 @@ function KhataCategoriesPage() {
             <span className="text-[11px] text-slate-400">{dateScopeLabel}</span>
           </div>
         </CardHeader>
+        {totalPages > 1 && (
+          <div className="sm:hidden">
+            <Pagination
+              placement="top"
+              page={safePage}
+              totalPages={totalPages}
+              total={filteredCategories.length}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
         <CardContent>
           {pagedCategories.length === 0 ? (
             <EmptyState
