@@ -413,16 +413,33 @@ function PartyLedgerDetailPage() {
                   minDecimals: overallDecimals,
                 })}
               </div>
-              <div className="text-[10px] text-slate-400">
-                Opening:{' '}
-                {party.openingBalancePaise === 0
-                  ? formatINR(0)
-                  : formatINR(
-                      party.openingBalanceDirection === 'you_got'
-                        ? party.openingBalancePaise
-                        : -party.openingBalancePaise,
-                      { showSign: true },
-                    )}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <span
+                  className={`font-semibold ${
+                    party.netBalancePaise > 0
+                      ? 'text-emerald-600'
+                      : party.netBalancePaise < 0
+                        ? 'text-rose-600'
+                        : 'text-slate-400'
+                  }`}
+                >
+                  {party.netBalancePaise > 0
+                    ? 'to you'
+                    : party.netBalancePaise < 0
+                      ? 'to me'
+                      : 'Settled'}
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  • Opening:{' '}
+                  {party.openingBalancePaise === 0
+                    ? formatINR(0)
+                    : formatINR(
+                        party.openingBalanceDirection === 'you_got'
+                          ? party.openingBalancePaise
+                          : -party.openingBalancePaise,
+                        { showSign: true },
+                      )}
+                </span>
               </div>
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
@@ -466,12 +483,16 @@ function PartyLedgerDetailPage() {
               >
                 {formatINR(net, { showSign: true, minDecimals: balanceDecimals })}
               </div>
-              <div className="text-[10px] font-medium text-slate-500">
-                {net > 0
-                  ? 'to you'
-                  : net < 0
-                    ? 'to me'
-                    : 'Settled'}
+              <div
+                className={`text-sm font-bold ${
+                  net > 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : net < 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-slate-500'
+                }`}
+              >
+                {net > 0 ? 'to you' : net < 0 ? 'to me' : 'Settled'}
               </div>
             </div>
           </div>
@@ -749,7 +770,7 @@ function PartyLedgerDetailPage() {
           </div>
         </CardHeader>
         {totalPages > 1 && (
-          <div className="no-print sm:hidden">
+          <div className="no-print">
             <Pagination
               placement="top"
               page={safePage}
@@ -817,8 +838,21 @@ function PartyLedgerDetailPage() {
                           <div className="text-xs text-slate-400">
                             {formatDisplayDate(entry.dateKey)}
                           </div>
-                          <div className="text-xs text-slate-500 tabular-nums">
-                            Bal. {formatINR(rb, { minDecimals: overallDecimals })}
+                          <div className="text-xs font-medium tabular-nums">
+                            <span className="text-slate-500">
+                              Bal. {formatINR(rb, { minDecimals: overallDecimals })}
+                            </span>{' '}
+                            <span
+                              className={`text-xs font-bold ${
+                                rb > 0
+                                  ? 'text-emerald-600'
+                                  : rb < 0
+                                    ? 'text-rose-600'
+                                    : 'text-slate-400'
+                              }`}
+                            >
+                              {rb > 0 ? 'to you' : rb < 0 ? 'to me' : 'Settled'}
+                            </span>
                           </div>
                           <div className="mt-0.5 truncate text-base font-semibold text-slate-900 dark:text-slate-100">
                             {entry.description || '—'}
@@ -947,7 +981,15 @@ function PartyLedgerDetailPage() {
                               minDecimals: overallDecimals,
                             })}
                           </div>
-                          <div className="text-[10px] text-slate-400">
+                          <div
+                            className={`text-xs font-bold ${
+                              rb > 0
+                                ? 'text-emerald-600'
+                                : rb < 0
+                                  ? 'text-rose-600'
+                                  : 'text-slate-400'
+                            }`}
+                          >
                             {rb > 0 ? 'to you' : rb < 0 ? 'to me' : 'Settled'}
                           </div>
                         </td>
@@ -991,14 +1033,6 @@ function PartyLedgerDetailPage() {
             </>
           )}
         </CardContent>
-        {totalPages > 1 && (
-          <Pagination
-            page={safePage}
-            totalPages={totalPages}
-            total={visibleEntries.length}
-            onPageChange={setPage}
-          />
-        )}
       </Card>
 
       <KhataEntryFormModal

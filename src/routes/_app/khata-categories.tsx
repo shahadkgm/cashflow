@@ -274,15 +274,13 @@ function KhataCategoriesPage() {
           </div>
         </CardHeader>
         {totalPages > 1 && (
-          <div className="sm:hidden">
-            <Pagination
-              placement="top"
-              page={safePage}
-              totalPages={totalPages}
-              total={filteredCategories.length}
-              onPageChange={setPage}
-            />
-          </div>
+          <Pagination
+            placement="top"
+            page={safePage}
+            totalPages={totalPages}
+            total={filteredCategories.length}
+            onPageChange={setPage}
+          />
         )}
         <CardContent>
           {pagedCategories.length === 0 ? (
@@ -399,14 +397,6 @@ function KhataCategoriesPage() {
             </>
           )}
         </CardContent>
-        {totalPages > 1 && (
-          <Pagination
-            page={safePage}
-            totalPages={totalPages}
-            total={filteredCategories.length}
-            onPageChange={setPage}
-          />
-        )}
       </Card>
     </div>
   )

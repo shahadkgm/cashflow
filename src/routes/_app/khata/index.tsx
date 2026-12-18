@@ -401,15 +401,13 @@ function KhataPartiesPage() {
           <CardTitle>Party Ledgers ({data.parties.length})</CardTitle>
         </CardHeader>
         {partyTotalPages > 1 && (
-          <div className="sm:hidden">
-            <Pagination
-              placement="top"
-              page={safePartyPage}
-              totalPages={partyTotalPages}
-              total={data.parties.length}
-              onPageChange={setPartyPage}
-            />
-          </div>
+          <Pagination
+            placement="top"
+            page={safePartyPage}
+            totalPages={partyTotalPages}
+            total={data.parties.length}
+            onPageChange={setPartyPage}
+          />
         )}
         <CardContent>
           {data.parties.length === 0 ? (
@@ -483,7 +481,15 @@ function KhataPartiesPage() {
                             minDecimals: party.maxDecimalPlaces,
                           })}
                         </div>
-                        <div className="text-xs text-slate-400">
+                        <div
+                          className={`text-xs font-semibold ${
+                            isPositive
+                              ? 'text-emerald-600'
+                              : isNegative
+                                ? 'text-rose-600'
+                                : 'text-slate-400'
+                          }`}
+                        >
                           {isPositive ? 'to you' : isNegative ? 'to me' : 'Settled'}
                         </div>
                       </div>
@@ -574,7 +580,15 @@ function KhataPartiesPage() {
                               minDecimals: party.maxDecimalPlaces,
                             })}
                           </div>
-                          <div className="text-[10px] text-slate-400">
+                          <div
+                            className={`text-xs font-semibold ${
+                              isPositive
+                                ? 'text-emerald-600'
+                                : isNegative
+                                  ? 'text-rose-600'
+                                  : 'text-slate-400'
+                            }`}
+                          >
                             {isPositive
                               ? 'to you'
                               : isNegative
@@ -598,7 +612,15 @@ function KhataPartiesPage() {
                                 minDecimals: party.allTimeMaxDecimalPlaces,
                               })}
                             </div>
-                            <div className="text-[10px] text-slate-400">
+                            <div
+                              className={`text-xs font-semibold ${
+                                (party.allTimeBalancePaise ?? 0) > 0
+                                  ? 'text-emerald-600'
+                                  : (party.allTimeBalancePaise ?? 0) < 0
+                                    ? 'text-rose-600'
+                                    : 'text-slate-400'
+                              }`}
+                            >
                               {(party.allTimeBalancePaise ?? 0) > 0
                                 ? 'to you'
                                 : (party.allTimeBalancePaise ?? 0) < 0
@@ -666,14 +688,6 @@ function KhataPartiesPage() {
             </>
           )}
         </CardContent>
-        {partyTotalPages > 1 && (
-          <Pagination
-            page={safePartyPage}
-            totalPages={partyTotalPages}
-            total={data.parties.length}
-            onPageChange={setPartyPage}
-          />
-        )}
       </Card>
 
       {/* Category-wise Amounts Summary */}

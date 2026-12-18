@@ -148,7 +148,7 @@ export function downloadPartyLedgerPdf(params: {
   autoTable(doc, {
     startY,
     theme: 'grid',
-    head: [['', 'Date', 'Category', 'To you', 'To me']],
+    head: [['', 'Date', 'Category', 'Cash In', 'Cash Out']],
     body:
       bodyRows.length > 0
         ? bodyRows
@@ -219,13 +219,13 @@ export function downloadPartyLedgerPdf(params: {
     theme: 'grid',
     body: [
       [
-        'Total To you',
+        'Total Cash In',
         formatIndianNumberPlain(filteredReceivedPaise, {
           minDecimals: cashInDecimals,
         }),
       ],
       [
-        'Total To me',
+        'Total Cash Out',
         formatIndianNumberPlain(filteredPaidPaise, {
           minDecimals: cashOutDecimals,
         }),
@@ -274,13 +274,19 @@ export function downloadPartyLedgerPdf(params: {
         if (periodNet > 0) data.cell.styles.textColor = GREEN_TEXT
         else if (periodNet < 0) data.cell.styles.textColor = RED_TEXT
       }
-      if (data.column.index === 1 && data.row.index === 4) {
+      if (data.row.index === 4) {
+        data.cell.styles.fontSize = 11
+        data.cell.styles.fontStyle = 'bold'
         if (netBalancePaise > 0) {
           data.cell.styles.textColor = GREEN_TEXT
-          data.cell.styles.fillColor = GREEN_FILL
+          if (data.column.index === 1) {
+            data.cell.styles.fillColor = GREEN_FILL
+          }
         } else if (netBalancePaise < 0) {
           data.cell.styles.textColor = RED_TEXT
-          data.cell.styles.fillColor = RED_FILL
+          if (data.column.index === 1) {
+            data.cell.styles.fillColor = RED_FILL
+          }
         }
       }
     },
