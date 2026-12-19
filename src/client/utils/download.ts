@@ -51,23 +51,23 @@ function addCenteredStatementHeader(
 ): number {
   const pageWidth = doc.internal.pageSize.getWidth()
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(9.5)
+  doc.setFontSize(13)
   doc.setTextColor(30, 41, 59)
   doc.text(params.topRightDate, pageWidth - 14, 14, { align: 'right' })
 
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(11)
-  doc.text(params.heading, pageWidth / 2, 21, { align: 'center' })
-
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(13)
-  doc.text(params.subHeading, pageWidth / 2, 28, { align: 'center' })
+  doc.text(params.heading, pageWidth / 2, 22, { align: 'center' })
 
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(9.5)
-  doc.text(params.dateRangeText, pageWidth / 2, 35, { align: 'center' })
+  doc.setFontSize(17)
+  doc.text(params.subHeading, pageWidth / 2, 30, { align: 'center' })
 
-  return 41
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(11)
+  doc.text(params.dateRangeText, pageWidth / 2, 37, { align: 'center' })
+
+  return 43
 }
 
 function getFinalY(doc: jsPDF, fallback: number): number {
@@ -155,9 +155,9 @@ export function downloadPartyLedgerPdf(params: {
         : [['—', '—', 'No entries in selected range', '', '']],
     styles: {
       font: 'helvetica',
-      fontSize: 9,
+      fontSize: 11.5,
       fontStyle: 'bold',
-      cellPadding: 2.8,
+      cellPadding: 3.2,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
       textColor: [15, 23, 42],
@@ -166,13 +166,14 @@ export function downloadPartyLedgerPdf(params: {
     headStyles: {
       fillColor: HEADER_FILL,
       textColor: [30, 41, 59],
+      fontSize: 11.5,
       fontStyle: 'bold',
       halign: 'center',
     },
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 28, halign: 'center' },
-      2: { cellWidth: 54, halign: 'left', fontSize: 8 },
+      1: { cellWidth: 30, halign: 'center' },
+      2: { cellWidth: 52, halign: 'left', fontSize: 10.5 },
       3: { cellWidth: 45, halign: 'right', fillColor: GREEN_FILL },
       4: { cellWidth: 45, halign: 'right', fillColor: RED_FILL },
     },
@@ -211,7 +212,7 @@ export function downloadPartyLedgerPdf(params: {
         ? 'Balance (To you)'
         : 'Balance'
 
-  const summaryWidth = 96
+  const summaryWidth = 120
   const marginX = (doc.internal.pageSize.getWidth() - summaryWidth) / 2
 
   autoTable(doc, {
@@ -251,17 +252,17 @@ export function downloadPartyLedgerPdf(params: {
     ],
     styles: {
       font: 'helvetica',
-      fontSize: 9.5,
+      fontSize: 12,
       fontStyle: 'bold',
-      cellPadding: 2.5,
+      cellPadding: 3.2,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
       halign: 'center',
       textColor: [15, 23, 42],
     },
     columnStyles: {
-      0: { cellWidth: 44 },
-      1: { cellWidth: 52, fontStyle: 'bold' },
+      0: { cellWidth: 58 },
+      1: { cellWidth: 62, fontStyle: 'bold' },
     },
     didParseCell: (data) => {
       if (data.row.index === 0) {
@@ -277,7 +278,7 @@ export function downloadPartyLedgerPdf(params: {
         else if (periodNet < 0) data.cell.styles.textColor = RED_TEXT
       }
       if (data.row.index === 4) {
-        data.cell.styles.fontSize = 11
+        data.cell.styles.fontSize = 13.5
         data.cell.styles.fontStyle = 'bold'
         if (netBalancePaise > 0) {
           data.cell.styles.textColor = GREEN_TEXT
