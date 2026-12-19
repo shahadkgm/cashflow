@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
+  Archive,
+  ArchiveRestore,
   ArrowDownLeft,
   ArrowLeft,
   ArrowUpRight,
@@ -20,6 +22,7 @@ import {
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { KhataEntryFormModal } from '@/client/components/forms/KhataEntryFormModal'
+import { PartyFormModal } from '@/client/components/forms/PartyFormModal'
 import { Badge } from '@/client/components/ui/Badge'
 import { Button } from '@/client/components/ui/Button'
 import {
@@ -40,6 +43,7 @@ import { downloadCsvFile, downloadPartyLedgerPdf } from '@/client/utils/download
 import {
   partyLedgerQueryOptions,
   useKhataMutations,
+  usePartyMutations,
 } from '@/client/queries/financeQueries'
 import type { KhataEntryDTO, KhataEntryType } from '@/shared/types/finance'
 import {
@@ -56,6 +60,7 @@ export const Route = createFileRoute('/_app/khata/$partyId')({
 
 function PartyLedgerDetailPage() {
   const { partyId } = Route.useParams()
+  const navigate = useNavigate()
   const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
@@ -69,6 +74,8 @@ function PartyLedgerDetailPage() {
   const [editingEntry, setEditingEntry] = useState<KhataEntryDTO | null>(null)
   const [viewingEntry, setViewingEntry] = useState<KhataEntryDTO | null>(null)
   const [deletingEntry, setDeletingEntry] = useState<KhataEntryDTO | null>(null)
+  const [partyModalOpen, setPartyModalOpen] = useState(false)
+  const [deletingParty, setDeletingParty] = useState(false)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
@@ -85,6 +92,7 @@ function PartyLedgerDetailPage() {
     }),
   )
   const { deleteEntry } = useKhataMutations()
+  const { archiveParty, deleteParty } = usePartyMutations()
 
   if (ledgerQuery.isLoading) {
     return <PageLoadingSkeleton />
@@ -185,10 +193,14 @@ function PartyLedgerDetailPage() {
     setEndDateKey(next)
   }
 
+  const sortedEntries = [...visibleEntries].sort(
+    (a, b) => b.amountPaise - a.amountPaise,
+  )
+
   const LEDGER_PAGE_SIZE = 15
-  const totalPages = Math.max(1, Math.ceil(visibleEntries.length / LEDGER_PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(sortedEntries.length / LEDGER_PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
-  const pagedEntries = visibleEntries.slice(
+  const pagedEntries = sortedEntries.slice(
     (safePage - 1) * LEDGER_PAGE_SIZE,
     safePage * LEDGER_PAGE_SIZE,
   )
@@ -304,6 +316,17 @@ function PartyLedgerDetailPage() {
     }
   }
 
+  const handleDeletePartyConfirm = async () => {
+    try {
+      await deleteParty.mutateAsync({ id: party.id })
+      toast.success(`${party.name} deleted`)
+      setDeletingParty(false)
+      navigate({ to: '/khata' })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unable to delete party')
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
@@ -364,15 +387,66 @@ function PartyLedgerDetailPage() {
       {/* Party Profile & Balance Header */}
       <Card className="p-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                {party.name}
-              </h2>
-              <Badge tone={party.type === 'customer' ? 'brand' : 'orange'}>
-                {party.type === 'customer' ? 'Customer' : 'Supplier'}
-              </Badge>
-              {party.isArchived && <Badge tone="neutral">Archived</Badge>}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  {party.name}
+                </h2>
+                <Badge tone={party.type === 'customer' ? 'brand' : 'orange'}>
+                  {party.type === 'customer' ? 'Customer' : 'Supplier'}
+                </Badge>
+                {party.isArchived && <Badge tone="neutral">Archived</Badge>}
+              </div>
+              <div className="no-print flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  title="Edit party"
+                  aria-label="Edit party"
+                  onClick={() => setPartyModalOpen(true)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <Edit2 className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  title={party.isArchived ? 'Restore party' : 'Archive party'}
+                  aria-label={party.isArchived ? 'Restore party' : 'Archive party'}
+                  onClick={async () => {
+                    try {
+                      await archiveParty.mutateAsync({
+                        id: party.id,
+                        isArchived: !party.isArchived,
+                      })
+                      toast.success(
+                        party.isArchived ? 'Party restored' : 'Party archived',
+                      )
+                    } catch (err) {
+                      toast.error(
+                        err instanceof Error
+                          ? err.message
+                          : 'Failed to update party',
+                      )
+                    }
+                  }}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  {party.isArchived ? (
+                    <ArchiveRestore className="h-4 w-4" />
+                  ) : (
+                    <Archive className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  title="Delete party"
+                  aria-label="Delete party"
+                  onClick={() => setDeletingParty(true)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400">
               {party.phone && (
@@ -1124,6 +1198,22 @@ function PartyLedgerDetailPage() {
         title={`Delete ${selectedIds.size} Selected ${selectedIds.size === 1 ? 'Entry' : 'Entries'}`}
         confirmLabel={`Delete (${selectedIds.size})`}
         message={`Are you sure you want to delete ${selectedIds.size} selected ${selectedIds.size === 1 ? 'entry' : 'entries'}? Any linked CashBook entries will also be removed and the party balance recalculated.`}
+      />
+
+      <PartyFormModal
+        open={partyModalOpen}
+        onClose={() => setPartyModalOpen(false)}
+        defaultType={party.type}
+        editingParty={party}
+      />
+
+      <ConfirmDialog
+        open={deletingParty}
+        onClose={() => setDeletingParty(false)}
+        onConfirm={handleDeletePartyConfirm}
+        loading={deleteParty.isPending}
+        title="Delete Party"
+        message={`Are you sure you want to permanently delete "${party.name}"? Parties with existing ledger entries cannot be deleted — archive them instead to preserve history.`}
       />
 
       {/* Big Mobile Cash In / Cash Out Bottom Bar */}

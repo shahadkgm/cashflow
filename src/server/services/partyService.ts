@@ -132,6 +132,16 @@ export const partyService = {
       }
     })
 
+    parties.sort((a, b) => {
+      const balDiff = b.netBalancePaise - a.netBalancePaise
+      if (balDiff !== 0) return balDiff
+      const turnoverDiff =
+        Math.max(b.totalYouGotPaise, b.totalYouGavePaise) -
+        Math.max(a.totalYouGotPaise, a.totalYouGavePaise)
+      if (turnoverDiff !== 0) return turnoverDiff
+      return a.name.localeCompare(b.name)
+    })
+
     // Totals across active (non-archived) parties for accurate balance sheet figures
     const activeParties = filters?.includeArchived
       ? parties.filter((p) => !p.isArchived)
