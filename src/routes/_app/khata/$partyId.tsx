@@ -193,9 +193,13 @@ function PartyLedgerDetailPage() {
     setEndDateKey(next)
   }
 
-  const sortedEntries = [...visibleEntries].sort(
-    (a, b) => b.amountPaise - a.amountPaise,
-  )
+  const entrySignRank = (e: KhataEntryDTO) =>
+    e.amountPaise === 0 ? 2 : e.type === 'you_got' ? 0 : 1
+  const sortedEntries = [...visibleEntries].sort((a, b) => {
+    const rankDiff = entrySignRank(a) - entrySignRank(b)
+    if (rankDiff !== 0) return rankDiff
+    return b.amountPaise - a.amountPaise
+  })
 
   const LEDGER_PAGE_SIZE = 15
   const totalPages = Math.max(1, Math.ceil(sortedEntries.length / LEDGER_PAGE_SIZE))

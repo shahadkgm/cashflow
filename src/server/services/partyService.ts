@@ -132,9 +132,13 @@ export const partyService = {
       }
     })
 
+    const balanceRank = (val: number) => (val > 0 ? 0 : val < 0 ? 1 : 2)
     parties.sort((a, b) => {
-      const balDiff = b.netBalancePaise - a.netBalancePaise
-      if (balDiff !== 0) return balDiff
+      const rankDiff =
+        balanceRank(a.netBalancePaise) - balanceRank(b.netBalancePaise)
+      if (rankDiff !== 0) return rankDiff
+      const absDiff = Math.abs(b.netBalancePaise) - Math.abs(a.netBalancePaise)
+      if (absDiff !== 0) return absDiff
       const turnoverDiff =
         Math.max(b.totalYouGotPaise, b.totalYouGavePaise) -
         Math.max(a.totalYouGotPaise, a.totalYouGavePaise)
