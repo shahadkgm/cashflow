@@ -147,18 +147,24 @@ function PartyLedgerDetailPage() {
     a.category.localeCompare(b.category),
   )
 
-  const hasDateFilter = Boolean(startDateKey || endDateKey || categoryFilter !== 'all')
+  const hasActiveFilter = Boolean(
+    startDateKey || endDateKey || categoryFilter !== 'all' || search.trim(),
+  )
   const isTodayMode = startDateKey === todayKey && endDateKey === todayKey
-  const isAllTimeMode = !startDateKey && !endDateKey
+  const isAllTimeMode = !hasActiveFilter
   const periodCashInPaise = visibleEntries
     .filter((e) => e.type === 'you_got')
     .reduce((sum, e) => sum + e.amountPaise, 0)
   const periodCashOutPaise = visibleEntries
     .filter((e) => e.type === 'you_gave')
     .reduce((sum, e) => sum + e.amountPaise, 0)
-  const displayCashInPaise = hasDateFilter ? periodCashInPaise : party.totalYouGotPaise
-  const displayCashOutPaise = hasDateFilter ? periodCashOutPaise : party.totalYouGavePaise
-  const net = hasDateFilter
+  const displayCashInPaise = hasActiveFilter
+    ? periodCashInPaise
+    : party.totalYouGotPaise
+  const displayCashOutPaise = hasActiveFilter
+    ? periodCashOutPaise
+    : party.totalYouGavePaise
+  const net = hasActiveFilter
     ? periodCashInPaise - periodCashOutPaise
     : party.netBalancePaise
   const periodDecimals = visibleEntries.reduce(
@@ -166,25 +172,33 @@ function PartyLedgerDetailPage() {
     2,
   )
   const overallDecimals = Math.max(party.maxDecimalPlaces ?? 2, periodDecimals)
-  const cashInDecimals = hasDateFilter
+  const cashInDecimals = hasActiveFilter
     ? visibleEntries
         .filter((e) => e.type === 'you_got')
         .reduce((max, e) => Math.max(max, e.decimalPlaces ?? 2), 2)
     : overallDecimals
-  const cashOutDecimals = hasDateFilter
+  const cashOutDecimals = hasActiveFilter
     ? visibleEntries
         .filter((e) => e.type === 'you_gave')
         .reduce((max, e) => Math.max(max, e.decimalPlaces ?? 2), 2)
     : overallDecimals
-  const balanceDecimals = hasDateFilter ? periodDecimals : overallDecimals
+  const balanceDecimals = hasActiveFilter ? periodDecimals : overallDecimals
 
-  const dateScopeLabel = isTodayMode
+  const baseDateLabel = isTodayMode
     ? `Today (${formatDisplayDate(todayKey)})`
-    : isAllTimeMode
+    : !startDateKey && !endDateKey
       ? 'All time'
       : startDateKey && startDateKey === endDateKey
         ? formatDisplayDate(startDateKey)
         : `${startDateKey ? formatDisplayDate(startDateKey) : 'Start'} – ${endDateKey ? formatDisplayDate(endDateKey) : 'Now'}`
+
+  const filterSuffixes: string[] = []
+  if (categoryFilter !== 'all') filterSuffixes.push(categoryFilter)
+  if (search.trim()) filterSuffixes.push(`"${search.trim()}"`)
+  const dateScopeLabel =
+    filterSuffixes.length > 0
+      ? `${baseDateLabel} • ${filterSuffixes.join(' • ')}`
+      : baseDateLabel
 
   const shiftDay = (delta: number) => {
     const base = startDateKey || endDateKey || todayKey

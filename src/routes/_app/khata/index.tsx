@@ -191,25 +191,25 @@ function KhataPartiesPage() {
         </div>
       </div>
 
-      {/* Compact Summary Card (Tally: Cash In - Cash Out = Balance) */}
+      {/* Compact Summary Card (Positive To Me - Negative To You = Balance) */}
       <Card className="p-4">
         <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:text-center dark:divide-slate-800">
           <div className="flex items-center justify-between py-2 first:pt-0 sm:block sm:px-2 sm:py-0">
-            <div className="text-sm font-medium text-slate-500">
-              Cash In
+            <div className="text-sm font-medium text-emerald-600">
+              To Me (+)
             </div>
             <div className="text-lg font-bold text-emerald-600 tabular-nums sm:mt-1 sm:text-xl">
-              {formatINR(data.totalCashInPaise, {
+              {formatINR(data.totalPayablePaise, {
                 minDecimals: data.maxDecimalPlaces,
               })}
             </div>
           </div>
           <div className="flex items-center justify-between py-2 sm:block sm:px-2 sm:py-0">
-            <div className="text-sm font-medium text-slate-500">
-              Cash Out
+            <div className="text-sm font-medium text-rose-600">
+              To You (−)
             </div>
             <div className="text-lg font-bold text-rose-600 tabular-nums sm:mt-1 sm:text-xl">
-              {formatINR(data.totalCashOutPaise, {
+              {formatINR(data.totalReceivablePaise, {
                 minDecimals: data.maxDecimalPlaces,
               })}
             </div>
