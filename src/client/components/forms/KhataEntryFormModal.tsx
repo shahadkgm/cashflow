@@ -204,6 +204,47 @@ export function KhataEntryFormModal({
     }
   }
 
+  const COMMON_CATEGORY_SUGGESTIONS = [
+    'Advance',
+    'Bill Payment',
+    'Commission',
+    'Delivery',
+    'Electricity',
+    'Food',
+    'Fuel',
+    'Maintenance',
+    'Material',
+    'Other',
+    'Purchase',
+    'Refund',
+    'Rent',
+    'Salary',
+    'Sales',
+    'Transport',
+  ]
+
+  const existingLabelsLower = new Set(
+    noteOptions.map((o) => o.label.trim().toLowerCase()),
+  )
+  const allSuggestions = Array.from(
+    new Set([
+      ...noteOptions.map((o) => o.label),
+      ...COMMON_CATEGORY_SUGGESTIONS,
+    ]),
+  )
+  const draftLower = optionDraft.trim().toLowerCase()
+  const filteredSuggestions = (
+    draftLower
+      ? allSuggestions.filter(
+          (s) =>
+            s.toLowerCase().includes(draftLower) &&
+            s.toLowerCase() !== draftLower,
+        )
+      : allSuggestions.filter(
+          (s) => !existingLabelsLower.has(s.toLowerCase()),
+        )
+  ).slice(0, 8)
+
   // Keep any historical custom label visible if editing an older entry
   const hasCurrentInOptions = noteOptions.some((o) => o.label === description)
 
@@ -347,44 +388,84 @@ export function KhataEntryFormModal({
           </SelectField>
 
           {optionMode !== 'idle' && (
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
-              <input
-                type="text"
-                value={optionDraft}
-                onChange={(e) => setOptionDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    void handleSaveOption()
+            <div className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={optionDraft}
+                  onChange={(e) => setOptionDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      void handleSaveOption()
+                    }
+                  }}
+                  placeholder={
+                    optionMode === 'add'
+                      ? 'New category name...'
+                      : 'Rename selected category...'
                   }
-                }}
-                placeholder={
-                  optionMode === 'add'
-                    ? 'New category name...'
-                    : 'Rename selected category...'
-                }
-                className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-              <button
-                type="button"
-                disabled={isOptionBusy}
-                onClick={handleSaveOption}
-                className="inline-flex items-center gap-1 rounded-md bg-[#5537EE] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#4628D8] disabled:opacity-50 cursor-pointer"
-              >
-                <Check className="h-3.5 w-3.5" />
-                Save
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setOptionMode('idle')
-                  setOptionDraft('')
-                }}
-                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 cursor-pointer"
-                aria-label="Cancel option edit"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+                  className="flex-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                <button
+                  type="button"
+                  disabled={isOptionBusy}
+                  onClick={handleSaveOption}
+                  className="inline-flex items-center gap-1 rounded-md bg-[#5537EE] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#4628D8] disabled:opacity-50 cursor-pointer"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOptionMode('idle')
+                    setOptionDraft('')
+                  }}
+                  className="rounded-md p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 cursor-pointer"
+                  aria-label="Cancel option edit"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {filteredSuggestions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[10px] font-medium text-slate-400">
+                    Suggestions:
+                  </span>
+                  {filteredSuggestions.map((suggestion) => {
+                    const isExisting = existingLabelsLower.has(
+                      suggestion.toLowerCase(),
+                    )
+                    return (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => {
+                          if (optionMode === 'add' && isExisting) {
+                            const matched = noteOptions.find(
+                              (o) =>
+                                o.label.toLowerCase() ===
+                                suggestion.toLowerCase(),
+                            )
+                            if (matched) {
+                              setDescription(matched.label)
+                              setOptionMode('idle')
+                              setOptionDraft('')
+                              return
+                            }
+                          }
+                          setOptionDraft(suggestion)
+                        }}
+                        className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700 hover:border-[#5537EE] hover:text-[#5537EE] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+                      >
+                        {suggestion}
+                        {isExisting ? ' (saved)' : ''}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
