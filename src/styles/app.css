@@ -18,11 +18,18 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   body {
     background-color: #f8fafc;
     color: #1e293b;
+    overflow-x: clip;
+  }
+
+  input[type='date'] {
+    min-width: 0;
+    max-width: 100%;
   }
 
   html.dark body {

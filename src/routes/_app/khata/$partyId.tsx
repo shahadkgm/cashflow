@@ -682,7 +682,7 @@ function PartyLedgerDetailPage() {
                   value={startDateKey}
                   onChange={(e) => setStartDateKey(e.target.value)}
                   aria-label="From date"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="min-w-0 w-full max-w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
               </div>
               <div className="flex flex-col gap-1 sm:flex-row sm:gap-2">
@@ -692,7 +692,7 @@ function PartyLedgerDetailPage() {
                   value={endDateKey}
                   onChange={(e) => setEndDateKey(e.target.value)}
                   aria-label="To date"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="min-w-0 w-full max-w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                 />
                 {(search || categoryFilter !== 'all' || startDateKey || endDateKey) && (
                   <Button
@@ -935,7 +935,7 @@ function PartyLedgerDetailPage() {
                             if (selectionMode) toggleSelectOne(entry.id)
                             else setViewingEntry(entry)
                           }}
-                          className="col-span-3 text-right text-base font-bold tabular-nums text-rose-600 cursor-pointer"
+                          className="col-span-3 min-w-0 text-right text-sm font-bold tabular-nums text-rose-600 cursor-pointer"
                         >
                           {!isCashIn
                             ? formatINR(entry.amountPaise, {
@@ -950,7 +950,7 @@ function PartyLedgerDetailPage() {
                             if (selectionMode) toggleSelectOne(entry.id)
                             else setViewingEntry(entry)
                           }}
-                          className="col-span-3 text-right text-base font-bold tabular-nums text-emerald-600 cursor-pointer"
+                          className="col-span-3 min-w-0 text-right text-sm font-bold tabular-nums text-emerald-600 cursor-pointer"
                         >
                           {isCashIn
                             ? formatINR(entry.amountPaise, {
@@ -1207,8 +1207,8 @@ function PartyLedgerDetailPage() {
         message={`Are you sure you want to permanently delete "${party.name}"? Parties with existing ledger entries cannot be deleted — archive them instead to preserve history.`}
       />
 
-      {/* Big Mobile Cash In / Cash Out Bottom Bar */}
-      <div className="no-print fixed inset-x-0 bottom-[53px] z-30 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md sm:hidden dark:border-slate-800 dark:bg-slate-900/95">
+      {/* Big Mobile Debit / Credit Bottom Bar */}
+      <div className="no-print fixed inset-x-0 bottom-[calc(52px+env(safe-area-inset-bottom))] z-30 border-t border-slate-200 bg-white px-4 py-2.5 sm:hidden dark:border-slate-800 dark:bg-slate-900">
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"

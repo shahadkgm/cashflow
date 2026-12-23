@@ -346,13 +346,13 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto max-w-7xl px-4 pb-36 pt-6 sm:px-6 sm:pb-24 lg:pb-10">
+        <main className="mx-auto max-w-7xl px-4 pb-44 pt-6 sm:px-6 sm:pb-24 lg:pb-10">
           {children}
         </main>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-around">
           {NAV_ITEMS.filter((i) => MOBILE_BOTTOM_ROUTES.includes(i.to)).map((item) => {
             const Icon = item.icon

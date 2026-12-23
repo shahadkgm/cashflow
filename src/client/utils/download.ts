@@ -128,36 +128,36 @@ function drawStatementBanner(
   doc.setTextColor(255, 255, 255)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(18)
-  doc.text(params.partyName, textX, bannerY + 13.5, { maxWidth: 95 })
+  doc.text(params.partyName, textX, bannerY + 13.5, { maxWidth: 74 })
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
   doc.text('T R A N S A C T I O N   S T A T E M E N T', textX, bannerY + 19.8)
 
   // Right date range pill
-  const pillW = 62
-  const pillH = 9.5
-  const pillX = marginX + bannerW - pillW - 6
+  const pillW = 74
+  const pillH = 12
+  const pillX = marginX + bannerW - pillW - 5
   const pillY = bannerY + (bannerH - pillH) / 2
   doc.setFillColor(...NAVY_DARK)
   doc.setDrawColor(203, 213, 225)
-  doc.setLineWidth(0.35)
-  doc.roundedRect(pillX, pillY, pillW, pillH, 2.5, 2.5, 'FD')
+  doc.setLineWidth(0.4)
+  doc.roundedRect(pillX, pillY, pillW, pillH, 3, 3, 'FD')
 
-  // Tiny calendar icon inside pill
-  const calX = pillX + 3.5
-  const calY = pillY + 2.5
+  // Calendar icon inside pill
+  const calX = pillX + 3.8
+  const calY = pillY + 3.4
   doc.setDrawColor(255, 255, 255)
-  doc.setLineWidth(0.35)
-  doc.rect(calX, calY + 0.8, 4.2, 3.8)
-  doc.line(calX, calY + 2.1, calX + 4.2, calY + 2.1)
-  doc.line(calX + 1.1, calY, calX + 1.1, calY + 1.2)
-  doc.line(calX + 3.1, calY, calX + 3.1, calY + 1.2)
+  doc.setLineWidth(0.4)
+  doc.rect(calX, calY + 0.9, 4.8, 4.3)
+  doc.line(calX, calY + 2.4, calX + 4.8, calY + 2.4)
+  doc.line(calX + 1.3, calY, calX + 1.3, calY + 1.4)
+  doc.line(calX + 3.5, calY, calX + 3.5, calY + 1.4)
 
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8.5)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(10.5)
   doc.setTextColor(255, 255, 255)
-  doc.text(params.dateRangeText, pillX + 9.5, pillY + 6.1)
+  doc.text(params.dateRangeText, pillX + 10.5, pillY + 7.5)
 
   return bannerY + bannerH + 6
 }

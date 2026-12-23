@@ -819,7 +819,7 @@ function KhataPartiesPage() {
       />
 
       {/* Big Mobile Debit / Credit Bottom Bar */}
-      <div className="no-print fixed inset-x-0 bottom-[53px] z-30 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md sm:hidden dark:border-slate-800 dark:bg-slate-900/95">
+      <div className="no-print fixed inset-x-0 bottom-[calc(52px+env(safe-area-inset-bottom))] z-30 border-t border-slate-200 bg-white px-4 py-2.5 sm:hidden dark:border-slate-800 dark:bg-slate-900">
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"

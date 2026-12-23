@@ -102,7 +102,7 @@ function KhataCategoriesPage() {
             Category Amounts
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Full category-wise Cash In, Cash Out, and Balance breakdown
+            Full category-wise Debit, Credit, and Balance breakdown
           </p>
         </div>
       </div>
@@ -111,7 +111,7 @@ function KhataCategoriesPage() {
       <Card className="p-4">
         <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:text-center dark:divide-slate-800">
           <div className="flex items-center justify-between py-2 first:pt-0 sm:block sm:px-2 sm:py-0">
-            <div className="text-sm font-medium text-slate-500">Cash In</div>
+            <div className="text-sm font-medium text-slate-500">Debit</div>
             <div className="text-lg font-bold text-emerald-600 tabular-nums sm:mt-1 sm:text-xl">
               {formatINR(data.totalCashInPaise, {
                 minDecimals: data.maxDecimalPlaces,
@@ -119,7 +119,7 @@ function KhataCategoriesPage() {
             </div>
           </div>
           <div className="flex items-center justify-between py-2 sm:block sm:px-2 sm:py-0">
-            <div className="text-sm font-medium text-slate-500">Cash Out</div>
+            <div className="text-sm font-medium text-slate-500">Credit</div>
             <div className="text-lg font-bold text-rose-600 tabular-nums sm:mt-1 sm:text-xl">
               {formatINR(data.totalCashOutPaise, {
                 minDecimals: data.maxDecimalPlaces,
@@ -322,7 +322,7 @@ function KhataCategoriesPage() {
                     </div>
                     <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 text-xs dark:bg-slate-800/50">
                       <div>
-                        <div className="text-[10px] text-slate-400">Cash In</div>
+                        <div className="text-[10px] text-slate-400">Debit</div>
                         <div className="font-semibold tabular-nums text-emerald-600">
                           {formatINR(cat.totalYouGotPaise, {
                             minDecimals: cat.maxDecimalPlaces,
@@ -330,7 +330,7 @@ function KhataCategoriesPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[10px] text-slate-400">Cash Out</div>
+                        <div className="text-[10px] text-slate-400">Credit</div>
                         <div className="font-semibold tabular-nums text-rose-600">
                           {formatINR(cat.totalYouGavePaise, {
                             minDecimals: cat.maxDecimalPlaces,
@@ -348,8 +348,8 @@ function KhataCategoriesPage() {
                     <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
                       <th className="pb-3 font-medium">Category</th>
                       <th className="pb-3 text-center font-medium">Entries</th>
-                      <th className="pb-3 text-right font-medium">Cash In</th>
-                      <th className="pb-3 text-right font-medium">Cash Out</th>
+                      <th className="pb-3 text-right font-medium">Debit</th>
+                      <th className="pb-3 text-right font-medium">Credit</th>
                       <th className="pb-3 text-right font-medium">Balance</th>
                     </tr>
                   </thead>

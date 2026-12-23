@@ -80,8 +80,8 @@ function ReportsPage() {
         ['Accounting', 'Total Recorded Income', paiseToRupeesString(r.totalIncomePaise), ''],
         ['Accounting', 'Total Recorded Expenses', paiseToRupeesString(r.totalExpensePaise), ''],
         ['Accounting', 'Net Profit / Loss', paiseToRupeesString(r.netProfitPaise), 'Income - Expenses'],
-        ['Cash Flow', 'Total Cash In', paiseToRupeesString(r.totalCashInPaise), ''],
-        ['Cash Flow', 'Total Cash Out', paiseToRupeesString(r.totalCashOutPaise), ''],
+        ['Cash Flow', 'Total Debit', paiseToRupeesString(r.totalCashInPaise), ''],
+        ['Cash Flow', 'Total Credit', paiseToRupeesString(r.totalCashOutPaise), ''],
         ['Cash Flow', 'Net Cash Flow', paiseToRupeesString(r.netCashFlowPaise), ''],
         ['Position', 'Current Cash Balance', paiseToRupeesString(r.currentCashBalancePaise), 'All-time'],
         ['Position', 'Total Receivable', paiseToRupeesString(r.totalReceivablePaise), ''],
@@ -231,13 +231,13 @@ function ReportsPage() {
           </div>
           <div className="mt-3 space-y-1 text-xs text-slate-500">
             <div className="flex justify-between">
-              <span>Total Cash In</span>
+              <span>Total Debit</span>
               <span className="font-semibold text-emerald-600 tabular-nums">
                 {formatINR(r.totalCashInPaise)}
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Total Cash Out</span>
+              <span>Total Credit</span>
               <span className="font-semibold text-rose-600 tabular-nums">
                 {formatINR(r.totalCashOutPaise)}
               </span>
