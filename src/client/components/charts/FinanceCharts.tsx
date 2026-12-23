@@ -86,7 +86,7 @@ export function CashFlowTrendChart({
   if (!hasAnyValue) {
     return (
       <div className="flex h-64 items-center justify-center text-xs text-slate-400">
-        Record Cash In or Cash Out entries to visualize cash flow.
+        Record Debit or Credit entries to visualize cash flow.
       </div>
     )
   }
@@ -131,7 +131,7 @@ export function CashFlowTrendChart({
           <Area
             type="monotone"
             dataKey="cashInPaise"
-            name="Cash In"
+            name="Debit"
             stroke="#10B981"
             strokeWidth={2}
             fill="url(#cashInFill)"
@@ -139,7 +139,7 @@ export function CashFlowTrendChart({
           <Area
             type="monotone"
             dataKey="cashOutPaise"
-            name="Cash Out"
+            name="Credit"
             stroke="#F43F5E"
             strokeWidth={2}
             fill="url(#cashOutFill)"

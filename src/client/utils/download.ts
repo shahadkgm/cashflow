@@ -16,11 +16,15 @@ import {
 } from '@/shared/utils/date'
 import { formatIndianNumberPlain } from '@/shared/utils/money'
 
-const GREEN_FILL: [number, number, number] = [226, 245, 241]
+const NAVY_DARK: [number, number, number] = [11, 42, 91]
+const NAVY_MID: [number, number, number] = [24, 72, 138]
+const NAVY_LIGHT: [number, number, number] = [44, 102, 178]
+const BLUE_HIGHLIGHT_FILL: [number, number, number] = [219, 234, 254]
+const GREEN_FILL: [number, number, number] = [232, 246, 238]
 const GREEN_TEXT: [number, number, number] = [21, 128, 61]
-const RED_FILL: [number, number, number] = [252, 232, 236]
+const RED_FILL: [number, number, number] = [253, 237, 239]
 const RED_TEXT: [number, number, number] = [185, 28, 28]
-const BORDER_COLOR: [number, number, number] = [148, 163, 184]
+const BORDER_COLOR: [number, number, number] = [191, 203, 219]
 const HEADER_FILL: [number, number, number] = [248, 250, 252]
 
 export function downloadCsvFile(
@@ -77,8 +81,111 @@ function getFinalY(doc: jsPDF, fallback: number): number {
   return docWithAutoTable.lastAutoTable?.finalY ?? fallback
 }
 
+function drawStatementBanner(
+  doc: jsPDF,
+  params: {
+    partyName: string
+    dateRangeText: string
+  },
+): number {
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const marginX = 12
+  const bannerW = pageWidth - marginX * 2
+  const bannerY = 10
+  const bannerH = 26
+
+  // Main navy rounded banner
+  doc.setFillColor(...NAVY_DARK)
+  doc.roundedRect(marginX, bannerY, bannerW, bannerH, 4, 4, 'F')
+
+  // Subtle decorative curve accents on the right side
+  doc.setFillColor(...NAVY_MID)
+  doc.ellipse(marginX + bannerW - 18, bannerY + bannerH - 2, 28, 14, 'F')
+  doc.setFillColor(...NAVY_LIGHT)
+  doc.ellipse(marginX + bannerW - 6, bannerY + bannerH, 16, 9, 'F')
+
+  // Re-clip top/bottom edges cleanly by redrawing navy border
+  doc.setDrawColor(...NAVY_DARK)
+  doc.setLineWidth(0.5)
+  doc.roundedRect(marginX, bannerY, bannerW, bannerH, 4, 4, 'S')
+
+  // White wallet icon on the left
+  const iconX = marginX + 9
+  const iconY = bannerY + 8.5
+  doc.setDrawColor(255, 255, 255)
+  doc.setLineWidth(0.65)
+  doc.roundedRect(iconX, iconY + 1.5, 11, 8.5, 1.5, 1.5, 'S')
+  doc.line(iconX + 1.5, iconY + 1.5, iconX + 8.5, iconY - 0.5)
+  doc.line(iconX + 8.5, iconY - 0.5, iconX + 9.5, iconY + 1.5)
+  doc.roundedRect(iconX + 7.5, iconY + 4.3, 3.5, 2.8, 0.7, 0.7, 'S')
+
+  // Vertical divider line
+  doc.setLineWidth(0.4)
+  doc.line(iconX + 15, bannerY + 6, iconX + 15, bannerY + bannerH - 6)
+
+  // Party name & subtitle
+  const textX = iconX + 20
+  doc.setTextColor(255, 255, 255)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(18)
+  doc.text(params.partyName, textX, bannerY + 13.5, { maxWidth: 95 })
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8.5)
+  doc.text('T R A N S A C T I O N   S T A T E M E N T', textX, bannerY + 19.8)
+
+  // Right date range pill
+  const pillW = 62
+  const pillH = 9.5
+  const pillX = marginX + bannerW - pillW - 6
+  const pillY = bannerY + (bannerH - pillH) / 2
+  doc.setFillColor(...NAVY_DARK)
+  doc.setDrawColor(203, 213, 225)
+  doc.setLineWidth(0.35)
+  doc.roundedRect(pillX, pillY, pillW, pillH, 2.5, 2.5, 'FD')
+
+  // Tiny calendar icon inside pill
+  const calX = pillX + 3.5
+  const calY = pillY + 2.5
+  doc.setDrawColor(255, 255, 255)
+  doc.setLineWidth(0.35)
+  doc.rect(calX, calY + 0.8, 4.2, 3.8)
+  doc.line(calX, calY + 2.1, calX + 4.2, calY + 2.1)
+  doc.line(calX + 1.1, calY, calX + 1.1, calY + 1.2)
+  doc.line(calX + 3.1, calY, calX + 3.1, calY + 1.2)
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(8.5)
+  doc.setTextColor(255, 255, 255)
+  doc.text(params.dateRangeText, pillX + 9.5, pillY + 6.1)
+
+  return bannerY + bannerH + 6
+}
+
+function drawFooterWave(doc: jsPDF): void {
+  const pageCount = doc.getNumberOfPages()
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const pageHeight = doc.internal.pageSize.getHeight()
+
+  for (let i = 1; i <= pageCount; i += 1) {
+    doc.setPage(i)
+    doc.setFillColor(...NAVY_LIGHT)
+    doc.triangle(0, pageHeight - 10, 0, pageHeight, pageWidth, pageHeight, 'F')
+    doc.setFillColor(...NAVY_DARK)
+    doc.triangle(
+      pageWidth,
+      pageHeight - 11,
+      pageWidth,
+      pageHeight,
+      0,
+      pageHeight,
+      'F',
+    )
+  }
+}
+
 /**
- * Generates and downloads a green/red Khata Party Ledger PDF matching the statement layout.
+ * Generates and downloads a navy-styled Khata Party Ledger PDF statement.
  */
 export function downloadPartyLedgerPdf(params: {
   party: PartySummaryDTO
@@ -90,7 +197,6 @@ export function downloadPartyLedgerPdf(params: {
   const chronological = [...entries].reverse()
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-  const todayStr = formatPdfDate(getTodayISTDateKey())
   const rangeStart =
     startDateKey || chronological[0]?.dateKey || getTodayISTDateKey()
   const rangeEnd =
@@ -98,29 +204,27 @@ export function downloadPartyLedgerPdf(params: {
     chronological[chronological.length - 1]?.dateKey ||
     getTodayISTDateKey()
 
-  const startY = addCenteredStatementHeader(doc, {
-    topRightDate: todayStr,
-    heading: 'Ledger',
-    subHeading: party.name,
-    dateRangeText: `${formatPdfDate(rangeStart)} To: ${formatPdfDate(rangeEnd)}`,
+  const startY = drawStatementBanner(doc, {
+    partyName: party.name,
+    dateRangeText: `${formatPdfDate(rangeStart)}  To  ${formatPdfDate(rangeEnd)}`,
   })
 
-  let filteredReceivedPaise = 0
-  let filteredPaidPaise = 0
+  let filteredDebitPaise = 0
+  let filteredCreditPaise = 0
   let maxDecimals = party.maxDecimalPlaces ?? 2
-  let cashInDecimals = 2
-  let cashOutDecimals = 2
+  let debitDecimals = 2
+  let creditDecimals = 2
 
   const bodyRows = chronological.map((entry, index) => {
     const entryDecimals = entry.decimalPlaces ?? 2
     maxDecimals = Math.max(maxDecimals, entryDecimals)
-    const isReceived = entry.type === 'you_got'
-    if (isReceived) {
-      filteredReceivedPaise += entry.amountPaise
-      cashInDecimals = Math.max(cashInDecimals, entryDecimals)
+    const isDebit = entry.type === 'you_got'
+    if (isDebit) {
+      filteredDebitPaise += entry.amountPaise
+      debitDecimals = Math.max(debitDecimals, entryDecimals)
     } else {
-      filteredPaidPaise += entry.amountPaise
-      cashOutDecimals = Math.max(cashOutDecimals, entryDecimals)
+      filteredCreditPaise += entry.amountPaise
+      creditDecimals = Math.max(creditDecimals, entryDecimals)
     }
 
     const dateText = formatPdfDate(entry.dateKey)
@@ -132,78 +236,108 @@ export function downloadPartyLedgerPdf(params: {
       String(index + 1),
       dateText,
       noteText,
-      isReceived
+      isDebit
         ? formatIndianNumberPlain(entry.amountPaise, {
             minDecimals: entry.decimalPlaces,
           })
-        : '',
-      !isReceived
+        : '–',
+      !isDebit
         ? formatIndianNumberPlain(entry.amountPaise, {
             minDecimals: entry.decimalPlaces,
           })
-        : '',
+        : '–',
     ]
   })
 
   autoTable(doc, {
     startY,
+    margin: { left: 12, right: 12 },
     theme: 'grid',
-    head: [['', 'Date', 'Category', 'Cash In', 'Cash Out']],
+    head: [['#', 'Date', 'Category', 'Debit', 'Credit']],
     body:
       bodyRows.length > 0
         ? bodyRows
-        : [['—', '—', 'No entries in selected range', '', '']],
+        : [['—', '—', 'No entries in selected range', '–', '–']],
     styles: {
       font: 'helvetica',
-      fontSize: 11.5,
-      fontStyle: 'bold',
-      cellPadding: 3.2,
+      fontSize: 11,
+      fontStyle: 'normal',
+      cellPadding: 3.4,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
-      textColor: [15, 23, 42],
+      textColor: [30, 41, 59],
       valign: 'middle',
     },
     headStyles: {
-      fillColor: HEADER_FILL,
-      textColor: [30, 41, 59],
+      fillColor: NAVY_DARK,
+      textColor: [255, 255, 255],
       fontSize: 11.5,
       fontStyle: 'bold',
       halign: 'center',
+      cellPadding: 3.6,
     },
     columnStyles: {
-      0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 30, halign: 'center' },
-      2: { cellWidth: 52, halign: 'left', fontSize: 10.5 },
-      3: { cellWidth: 45, halign: 'right', fillColor: GREEN_FILL },
-      4: { cellWidth: 45, halign: 'right', fillColor: RED_FILL },
+      0: { cellWidth: 14, halign: 'center', fontStyle: 'bold' },
+      1: { cellWidth: 34, halign: 'center' },
+      2: { cellWidth: 58, halign: 'left' },
+      3: {
+        cellWidth: 40,
+        halign: 'center',
+        fillColor: GREEN_FILL,
+        textColor: GREEN_TEXT,
+        fontStyle: 'bold',
+      },
+      4: {
+        cellWidth: 40,
+        halign: 'center',
+        fillColor: RED_FILL,
+        textColor: RED_TEXT,
+        fontStyle: 'bold',
+      },
     },
     didParseCell: (data) => {
-      if (data.section === 'head' && data.column.index === 3) {
-        data.cell.styles.textColor = GREEN_TEXT
-      }
-      if (data.section === 'head' && data.column.index === 4) {
-        data.cell.styles.textColor = RED_TEXT
+      if (data.section === 'head') {
+        data.cell.styles.fillColor = NAVY_DARK
+        data.cell.styles.textColor = [255, 255, 255]
       }
       if (data.section === 'body' && data.column.index === 3) {
         data.cell.styles.fillColor = GREEN_FILL
-        data.cell.styles.textColor = [15, 23, 42]
+        data.cell.styles.textColor = GREEN_TEXT
       }
       if (data.section === 'body' && data.column.index === 4) {
         data.cell.styles.fillColor = RED_FILL
-        data.cell.styles.textColor = [15, 23, 42]
+        data.cell.styles.textColor = RED_TEXT
       }
     },
   })
 
-  const afterTableY = getFinalY(doc, startY + 20) + 6
+  const afterTableY = getFinalY(doc, startY + 20) + 8
 
   const openingSigned =
     party.openingBalanceDirection === 'you_got'
       ? party.openingBalancePaise
       : -party.openingBalancePaise
-  const periodNet = filteredReceivedPaise - filteredPaidPaise
-  const previousBalancePaise = party.netBalancePaise - periodNet
+  const periodNet = filteredDebitPaise - filteredCreditPaise
+  const previousBalancePaise = startDateKey
+    ? party.netBalancePaise - periodNet
+    : openingSigned
   const netBalancePaise = party.netBalancePaise
+
+  const formatDrCr = (paise: number, decimals: number) => {
+    const absText = formatIndianNumberPlain(Math.abs(paise), {
+      minDecimals: decimals,
+    })
+    if (paise > 0) return `${absText} Dr`
+    if (paise < 0) return `${absText} Cr`
+    return absText
+  }
+
+  const prevLabel =
+    previousBalancePaise > 0
+      ? 'Previous Balance (To me)'
+      : previousBalancePaise < 0
+        ? 'Previous Balance (To you)'
+        : 'Previous Balance'
 
   const balanceLabel =
     netBalancePaise > 0
@@ -212,88 +346,119 @@ export function downloadPartyLedgerPdf(params: {
         ? 'Balance (To you)'
         : 'Balance'
 
-  const summaryWidth = 120
-  const marginX = (doc.internal.pageSize.getWidth() - summaryWidth) / 2
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const cardMarginX = 20
+  const cardW = pageWidth - cardMarginX * 2
+  const leftPanelW = 46
+  const summaryTableX = cardMarginX + leftPanelW
+  const summaryTableW = cardW - leftPanelW
 
   autoTable(doc, {
     startY: afterTableY,
-    margin: { left: marginX, right: marginX },
+    margin: { left: summaryTableX, right: cardMarginX },
+    tableWidth: summaryTableW,
     theme: 'grid',
     body: [
       [
-        'Total Cash In',
-        formatIndianNumberPlain(filteredReceivedPaise, {
-          minDecimals: cashInDecimals,
+        'Total Debit',
+        formatIndianNumberPlain(filteredDebitPaise, {
+          minDecimals: debitDecimals,
         }),
       ],
       [
-        'Total Cash Out',
-        formatIndianNumberPlain(filteredPaidPaise, {
-          minDecimals: cashOutDecimals,
+        'Total Credit',
+        formatIndianNumberPlain(filteredCreditPaise, {
+          minDecimals: creditDecimals,
         }),
       ],
-      [
-        'Cash In - Cash Out',
-        formatIndianNumberPlain(periodNet, { minDecimals: maxDecimals }),
-      ],
-      [
-        'Previous Balance',
-        formatIndianNumberPlain(
-          startDateKey ? previousBalancePaise : openingSigned,
-          { minDecimals: maxDecimals },
-        ),
-      ],
-      [
-        balanceLabel,
-        formatIndianNumberPlain(netBalancePaise, {
-          minDecimals: maxDecimals,
-        }),
-      ],
+      [prevLabel, formatDrCr(previousBalancePaise, maxDecimals)],
+      [balanceLabel, formatDrCr(netBalancePaise, maxDecimals)],
     ],
     styles: {
       font: 'helvetica',
-      fontSize: 12,
-      fontStyle: 'bold',
-      cellPadding: 3.2,
+      fontSize: 10.5,
+      fontStyle: 'normal',
+      cellPadding: 3,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
-      halign: 'center',
-      textColor: [15, 23, 42],
+      textColor: [30, 41, 59],
+      valign: 'middle',
     },
     columnStyles: {
-      0: { cellWidth: 58 },
-      1: { cellWidth: 62, fontStyle: 'bold' },
+      0: { cellWidth: summaryTableW * 0.52, halign: 'left' },
+      1: { cellWidth: summaryTableW * 0.48, halign: 'center', fontStyle: 'bold' },
     },
     didParseCell: (data) => {
-      if (data.row.index === 0) {
+      if (data.row.index === 0 && data.column.index === 1) {
+        data.cell.styles.fillColor = GREEN_FILL
         data.cell.styles.textColor = GREEN_TEXT
-        data.cell.styles.fontStyle = 'bold'
       }
-      if (data.row.index === 1) {
+      if (data.row.index === 1 && data.column.index === 1) {
+        data.cell.styles.fillColor = RED_FILL
         data.cell.styles.textColor = RED_TEXT
-        data.cell.styles.fontStyle = 'bold'
       }
-      if (data.column.index === 1 && data.row.index === 2) {
-        if (periodNet > 0) data.cell.styles.textColor = GREEN_TEXT
-        else if (periodNet < 0) data.cell.styles.textColor = RED_TEXT
+      if (data.row.index === 2 && data.column.index === 1) {
+        data.cell.styles.textColor =
+          previousBalancePaise > 0
+            ? GREEN_TEXT
+            : previousBalancePaise < 0
+              ? RED_TEXT
+              : [30, 41, 59]
       }
-      if (data.row.index === 4) {
-        data.cell.styles.fontSize = 13.5
+      if (data.row.index === 3) {
+        data.cell.styles.fillColor = BLUE_HIGHLIGHT_FILL
+        data.cell.styles.fontSize = 11.5
         data.cell.styles.fontStyle = 'bold'
-        if (netBalancePaise > 0) {
-          data.cell.styles.textColor = GREEN_TEXT
-          if (data.column.index === 1) {
-            data.cell.styles.fillColor = GREEN_FILL
-          }
-        } else if (netBalancePaise < 0) {
-          data.cell.styles.textColor = RED_TEXT
-          if (data.column.index === 1) {
-            data.cell.styles.fillColor = RED_FILL
-          }
+        if (data.column.index === 0) {
+          data.cell.styles.textColor = NAVY_DARK
+        } else {
+          data.cell.styles.textColor =
+            netBalancePaise > 0
+              ? GREEN_TEXT
+              : netBalancePaise < 0
+                ? RED_TEXT
+                : NAVY_DARK
         }
       }
     },
   })
+
+  const summaryEndY = getFinalY(doc, afterTableY + 34)
+  const panelH = Math.max(32, summaryEndY - afterTableY)
+
+  // Left Navy "ACCOUNT SUMMARY" panel beside the summary table
+  doc.setFillColor(...NAVY_DARK)
+  doc.roundedRect(cardMarginX, afterTableY, leftPanelW, panelH, 3, 3, 'F')
+  doc.rect(cardMarginX + leftPanelW - 3, afterTableY, 3, panelH, 'F')
+
+  // Bar-chart icon inside left panel
+  const chartX = cardMarginX + leftPanelW / 2 - 5.5
+  const chartY = afterTableY + panelH / 2 - 11
+  doc.setDrawColor(255, 255, 255)
+  doc.setLineWidth(0.55)
+  doc.rect(chartX, chartY + 4, 2.5, 4)
+  doc.rect(chartX + 4, chartY + 2, 2.5, 6)
+  doc.rect(chartX + 8, chartY, 2.5, 8)
+  doc.line(chartX - 0.5, chartY + 2.5, chartX + 9.5, chartY - 2)
+
+  doc.setTextColor(255, 255, 255)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(9)
+  doc.text('A C C O U N T', cardMarginX + leftPanelW / 2, afterTableY + panelH / 2 + 2.5, {
+    align: 'center',
+  })
+  doc.text('S U M M A R Y', cardMarginX + leftPanelW / 2, afterTableY + panelH / 2 + 7, {
+    align: 'center',
+  })
+  doc.setLineWidth(0.45)
+  doc.line(
+    cardMarginX + 12,
+    afterTableY + panelH / 2 + 10.5,
+    cardMarginX + leftPanelW - 12,
+    afterTableY + panelH / 2 + 10.5,
+  )
+
+  drawFooterWave(doc)
 
   const safeName = party.name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
   doc.save(`${safeName}-ledger.pdf`)
@@ -348,7 +513,7 @@ export function downloadCashBookPdf(params: {
   autoTable(doc, {
     startY,
     theme: 'grid',
-    head: [['', 'Date', 'Category & Notes', 'Cash In', 'Cash Out']],
+    head: [['', 'Date', 'Category & Notes', 'Debit', 'Credit']],
     body: rows.length > 0 ? rows : [['—', '—', 'No entries', '', '']],
     styles: {
       font: 'helvetica',
@@ -398,8 +563,8 @@ export function downloadCashBookPdf(params: {
     margin: { left: marginX, right: marginX },
     theme: 'grid',
     body: [
-      ['Total Cash In (Listed)', formatIndianNumberPlain(totalIn)],
-      ['Total Cash Out (Listed)', formatIndianNumberPlain(totalOut)],
+      ['Total Debit (Listed)', formatIndianNumberPlain(totalIn)],
+      ['Total Credit (Listed)', formatIndianNumberPlain(totalOut)],
       [
         'Current Cash Balance',
         formatIndianNumberPlain(summary.currentCashBalancePaise),
@@ -608,13 +773,13 @@ export function downloadFinancialReportPdf(report: ReportsOverviewDTO): void {
       ],
       [
         'CashBook',
-        'Period Cash In',
+        'Period Debit',
         formatIndianNumberPlain(report.totalCashInPaise),
         '',
       ],
       [
         'CashBook',
-        'Period Cash Out',
+        'Period Credit',
         '',
         formatIndianNumberPlain(report.totalCashOutPaise),
       ],
@@ -682,7 +847,7 @@ export function downloadFinancialReportPdf(report: ReportsOverviewDTO): void {
     autoTable(doc, {
       startY: partyStartY,
       theme: 'grid',
-      head: [['#', 'Party', 'Type', 'Cash In', 'Cash Out', 'Balance']],
+      head: [['#', 'Party', 'Type', 'Debit', 'Credit', 'Balance']],
       body: report.partyOutstanding.map((p, idx) => [
         String(idx + 1),
         p.name,

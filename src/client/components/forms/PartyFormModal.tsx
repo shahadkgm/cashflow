@@ -203,8 +203,8 @@ export function PartyFormModal({
             value={openingDirection}
             onChange={(e) => setOpeningDirection(e.target.value as KhataEntryType)}
           >
-            <option value="you_gave">Cash Out — Receivable (They owe you)</option>
-            <option value="you_got">Cash In — Payable (You owe them)</option>
+            <option value="you_gave">Credit — Receivable (They owe you)</option>
+            <option value="you_got">Debit — Payable (You owe them)</option>
           </SelectField>
         </div>
 

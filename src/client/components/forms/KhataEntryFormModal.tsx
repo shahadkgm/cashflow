@@ -195,7 +195,7 @@ export function KhataEntryFormModal({
           syncToCashBook: false,
         })
         toast.success(
-          type === 'you_got' ? 'Cash In recorded' : 'Cash Out recorded',
+          type === 'you_got' ? 'Debit recorded' : 'Credit recorded',
         )
       }
       onClose()
@@ -252,8 +252,8 @@ export function KhataEntryFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={editingEntry ? 'Edit Cash Entry' : 'Record Cash In / Out'}
-      subtitle="Cash In (+) adds money received. Cash Out (-) records money paid."
+      title={editingEntry ? 'Edit Entry' : 'Record Debit / Credit'}
+      subtitle="Debit (+) adds money received. Credit (-) records money paid."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
@@ -272,7 +272,7 @@ export function KhataEntryFormModal({
                 : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
             }`}
           >
-            <div className="text-xs font-semibold">Cash In (+)</div>
+            <div className="text-xs font-semibold">Debit (+)</div>
             <div className="text-[11px] opacity-80">Money received</div>
           </button>
           <button
@@ -284,7 +284,7 @@ export function KhataEntryFormModal({
                 : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
             }`}
           >
-            <div className="text-xs font-semibold">Cash Out (-)</div>
+            <div className="text-xs font-semibold">Credit (-)</div>
             <div className="text-[11px] opacity-80">Money paid / given</div>
           </button>
         </div>

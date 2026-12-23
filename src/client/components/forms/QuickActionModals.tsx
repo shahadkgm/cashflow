@@ -65,7 +65,7 @@ export function QuickActionModals() {
             </div>
             <div>
               <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Cash In (+)
+                Debit (+)
               </div>
               <div className="text-xs text-slate-500">Money received from party</div>
             </div>
@@ -81,7 +81,7 @@ export function QuickActionModals() {
             </div>
             <div>
               <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Cash Out (-)
+                Credit (-)
               </div>
               <div className="text-xs text-slate-500">Money paid / credit given</div>
             </div>

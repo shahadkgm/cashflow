@@ -111,7 +111,7 @@ export function CashEntryFormModal({
           syncToKhata: Boolean(partyId && syncToKhata),
         })
         toast.success(
-          type === 'cash_in' ? 'Cash In recorded' : 'Cash Out recorded',
+          type === 'cash_in' ? 'Debit recorded' : 'Credit recorded',
         )
       }
       onClose()
@@ -124,7 +124,7 @@ export function CashEntryFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={editingEntry ? 'Edit CashBook Entry' : type === 'cash_in' ? 'Cash In' : 'Cash Out'}
+      title={editingEntry ? 'Edit CashBook Entry' : type === 'cash_in' ? 'Debit' : 'Credit'}
       subtitle="Track daily cash, UPI, bank, and card inflow/outflow."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -144,7 +144,7 @@ export function CashEntryFormModal({
                 : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
             }`}
           >
-            + Cash In
+            + Debit
           </button>
           <button
             type="button"
@@ -155,7 +155,7 @@ export function CashEntryFormModal({
                 : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
             }`}
           >
-            - Cash Out
+            - Credit
           </button>
         </div>
 

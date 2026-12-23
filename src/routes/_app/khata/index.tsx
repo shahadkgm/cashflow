@@ -505,8 +505,8 @@ function KhataPartiesPage() {
                   <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400 dark:border-slate-800">
                     <th className="pb-3 font-medium">Party</th>
                     <th className="pb-3 font-medium">Type</th>
-                    <th className="pb-3 text-right font-medium">Cash In</th>
-                    <th className="pb-3 text-right font-medium">Cash Out</th>
+                    <th className="pb-3 text-right font-medium">Debit</th>
+                    <th className="pb-3 text-right font-medium">Credit</th>
                     <th className="pb-3 text-right font-medium">Balance</th>
                     {!isAllTimeMode && (
                       <th className="pb-3 text-right font-medium">All-Time Balance</th>
@@ -818,7 +818,7 @@ function KhataPartiesPage() {
         }
       />
 
-      {/* Big Mobile Cash In / Cash Out Bottom Bar */}
+      {/* Big Mobile Debit / Credit Bottom Bar */}
       <div className="no-print fixed inset-x-0 bottom-[53px] z-30 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md sm:hidden dark:border-slate-800 dark:bg-slate-900/95">
         <div className="grid grid-cols-2 gap-3">
           <button
@@ -827,7 +827,7 @@ function KhataPartiesPage() {
             className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
           >
             <ArrowDownLeft className="h-5 w-5" />
-            Cash In (+)
+            Debit (+)
           </button>
           <button
             type="button"
@@ -835,7 +835,7 @@ function KhataPartiesPage() {
             className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
           >
             <ArrowUpRight className="h-5 w-5" />
-            Cash Out (−)
+            Credit (−)
           </button>
         </div>
       </div>

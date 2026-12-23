@@ -265,7 +265,7 @@ export function IncomeExpenseFormModal({
           />
           <span>
             <strong className="block font-medium text-slate-800 dark:text-slate-200">
-              Sync with CashBook ({mode === 'income' ? 'Cash In' : 'Cash Out'})
+              Sync with CashBook ({mode === 'income' ? 'Debit' : 'Credit'})
             </strong>
             <span className="text-slate-500 dark:text-slate-400">
               Updates your live cash balance automatically without double-counting.

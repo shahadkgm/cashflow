@@ -301,7 +301,7 @@ function PartyLedgerDetailPage() {
       ],
       orderedChronological.map((e) => [
         e.dateKey,
-        e.type === 'you_got' ? 'Cash In' : 'Cash Out',
+        e.type === 'you_got' ? 'Debit' : 'Credit',
         paiseToRupeesString(e.amountPaise, e.decimalPlaces),
         e.description,
         e.notes ?? '',
@@ -382,7 +382,7 @@ function PartyLedgerDetailPage() {
                 setEntryModalOpen(true)
               }}
             >
-              Cash In
+              Debit
             </Button>
             <Button
               size="sm"
@@ -394,7 +394,7 @@ function PartyLedgerDetailPage() {
                 setEntryModalOpen(true)
               }}
             >
-              Cash Out
+              Credit
             </Button>
           </div>
         </div>
@@ -486,15 +486,25 @@ function PartyLedgerDetailPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <div className="text-[11px] text-slate-500">All-Time Balance</div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div
+              className={`col-span-2 rounded-xl border p-3.5 sm:col-span-1 ${
+                party.netBalancePaise > 0
+                  ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30'
+                  : party.netBalancePaise < 0
+                    ? 'border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/30'
+                    : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40'
+              }`}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                All-Time Balance
+              </div>
               <div
-                className={`mt-1 text-sm font-semibold tabular-nums ${
+                className={`mt-1 text-base font-bold tabular-nums sm:text-lg ${
                   party.netBalancePaise > 0
-                    ? 'text-emerald-600'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : party.netBalancePaise < 0
-                      ? 'text-rose-600'
+                      ? 'text-rose-700 dark:text-rose-400'
                       : 'text-slate-600'
                 }`}
               >
@@ -505,12 +515,12 @@ function PartyLedgerDetailPage() {
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span
-                  className={`font-semibold ${
+                  className={`font-bold ${
                     party.netBalancePaise > 0
-                      ? 'text-emerald-600'
+                      ? 'text-emerald-600 dark:text-emerald-400'
                       : party.netBalancePaise < 0
-                        ? 'text-rose-600'
-                        : 'text-slate-400'
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-500'
                   }`}
                 >
                   {party.netBalancePaise > 0
@@ -519,7 +529,7 @@ function PartyLedgerDetailPage() {
                       ? 'to you'
                       : 'Settled'}
                 </span>
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">
                   • Opening:{' '}
                   {party.openingBalancePaise === 0
                     ? formatINR(0)
@@ -534,7 +544,7 @@ function PartyLedgerDetailPage() {
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
               <div className="text-[11px] text-slate-500">
-                {isAllTimeMode ? 'Total Cash In' : 'Cash In'}
+                {isAllTimeMode ? 'Total Debit' : 'Debit'}
               </div>
               <div className="mt-1 text-sm font-semibold text-emerald-600 tabular-nums">
                 {formatINR(displayCashInPaise, { minDecimals: cashInDecimals })}
@@ -543,47 +553,12 @@ function PartyLedgerDetailPage() {
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
               <div className="text-[11px] text-slate-500">
-                {isAllTimeMode ? 'Total Cash Out' : 'Cash Out'}
+                {isAllTimeMode ? 'Total Credit' : 'Credit'}
               </div>
               <div className="mt-1 text-sm font-semibold text-rose-600 tabular-nums">
                 {formatINR(displayCashOutPaise, { minDecimals: cashOutDecimals })}
               </div>
               <div className="text-[10px] text-slate-400">{dateScopeLabel}</div>
-            </div>
-            <div
-              className={`rounded-xl border p-3 ${
-                net > 0
-                  ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30'
-                  : net < 0
-                    ? 'border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/30'
-                    : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40'
-              }`}
-            >
-              <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                Balance (Cash In − Out)
-              </div>
-              <div
-                className={`mt-1 text-sm font-bold tabular-nums ${
-                  net > 0
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : net < 0
-                      ? 'text-rose-700 dark:text-rose-400'
-                      : 'text-slate-600'
-                }`}
-              >
-                {formatINR(net, { showSign: true, minDecimals: balanceDecimals })}
-              </div>
-              <div
-                className={`text-sm font-bold ${
-                  net > 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : net < 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-slate-500'
-                }`}
-              >
-                {net > 0 ? 'to me' : net < 0 ? 'to you' : 'Settled'}
-              </div>
             </div>
           </div>
         </div>
@@ -874,7 +849,7 @@ function PartyLedgerDetailPage() {
           {visibleEntries.length === 0 ? (
             <EmptyState
               title="No ledger entries yet"
-              description={`Record a "Cash In" or "Cash Out" entry for ${party.name} to track running balances.`}
+              description={`Record a "Debit" or "Credit" entry for ${party.name} to track running balances.`}
             />
           ) : (
             <>
@@ -882,8 +857,8 @@ function PartyLedgerDetailPage() {
               <div className="sm:hidden">
                 <div className="grid grid-cols-12 border-b border-slate-100 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:border-slate-800">
                   <div className="col-span-6">Entries</div>
-                  <div className="col-span-3 text-right">Cash Out</div>
-                  <div className="col-span-3 text-right">Cash In</div>
+                  <div className="col-span-3 text-right">Credit</div>
+                  <div className="col-span-3 text-right">Debit</div>
                 </div>
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {pagedEntries.map((entry) => {
@@ -1007,8 +982,8 @@ function PartyLedgerDetailPage() {
                     )}
                     <th className="pb-3 font-medium">Date</th>
                     <th className="pb-3 font-medium">Category</th>
-                    <th className="pb-3 text-right font-medium">Cash In</th>
-                    <th className="pb-3 text-right font-medium">Cash Out</th>
+                    <th className="pb-3 text-right font-medium">Debit</th>
+                    <th className="pb-3 text-right font-medium">Credit</th>
                     <th className="pb-3 text-right font-medium">Balance</th>
                     <th className="no-print pb-3 text-right font-medium">Actions</th>
                   </tr>
@@ -1143,7 +1118,7 @@ function PartyLedgerDetailPage() {
             <DetailRow label="Party" value={party.name} />
             <DetailRow
               label="Entry Type"
-              value={viewingEntry.type === 'you_got' ? 'Cash In' : 'Cash Out'}
+              value={viewingEntry.type === 'you_got' ? 'Debit' : 'Credit'}
             />
             <DetailRow
               label="Amount"
@@ -1245,7 +1220,7 @@ function PartyLedgerDetailPage() {
             className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
           >
             <ArrowDownLeft className="h-5 w-5" />
-            Cash In (+)
+            Debit (+)
           </button>
           <button
             type="button"
@@ -1257,7 +1232,7 @@ function PartyLedgerDetailPage() {
             className="flex items-center justify-center gap-2 rounded-xl bg-rose-600 py-3.5 text-sm font-bold text-white shadow-md active:scale-[0.98] cursor-pointer"
           >
             <ArrowUpRight className="h-5 w-5" />
-            Cash Out (−)
+            Credit (−)
           </button>
         </div>
       </div>
