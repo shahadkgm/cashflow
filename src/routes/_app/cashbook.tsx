@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import {
   ArrowDownLeft,
@@ -14,6 +14,7 @@ import {
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { CashEntryFormModal } from '@/client/components/forms/CashEntryFormModal'
+import { useDebouncedValue } from '@/client/hooks/useDebouncedValue'
 import { Badge } from '@/client/components/ui/Badge'
 import { Button } from '@/client/components/ui/Button'
 import {
@@ -50,6 +51,7 @@ function CashBookPage() {
   const [dailyDateKey, setDailyDateKey] = useState(getTodayISTDateKey())
 
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 350)
   const [typeFilter, setTypeFilter] = useState<'all' | CashEntryType>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [startDateKey, setStartDateKey] = useState('')
@@ -63,9 +65,9 @@ function CashBookPage() {
 
   const summaryQuery = useQuery(cashSummaryQueryOptions())
   const categoriesQuery = useQuery(categoriesListQueryOptions('cashbook'))
-  const listQuery = useQuery(
-    cashListQueryOptions({
-      search: search || undefined,
+  const listQuery = useQuery({
+    ...cashListQueryOptions({
+      search: debouncedSearch || undefined,
       type: typeFilter,
       categoryName: categoryFilter === 'all' ? undefined : categoryFilter,
       startDateKey: startDateKey || undefined,
@@ -73,7 +75,8 @@ function CashBookPage() {
       page,
       pageSize: 15,
     }),
-  )
+    placeholderData: keepPreviousData,
+  })
   const dailyQuery = useQuery(dailyCashLedgerQueryOptions(dailyDateKey))
   const { deleteEntry } = useCashMutations()
 

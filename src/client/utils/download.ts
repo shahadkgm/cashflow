@@ -260,9 +260,9 @@ export function downloadPartyLedgerPdf(params: {
         : [['—', '—', 'No entries in selected range', '–', '–']],
     styles: {
       font: 'helvetica',
-      fontSize: 11,
-      fontStyle: 'normal',
-      cellPadding: 3.4,
+      fontSize: 12.5,
+      fontStyle: 'bold',
+      cellPadding: 3.6,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
       textColor: [30, 41, 59],
@@ -271,10 +271,10 @@ export function downloadPartyLedgerPdf(params: {
     headStyles: {
       fillColor: NAVY_DARK,
       textColor: [255, 255, 255],
-      fontSize: 11.5,
+      fontSize: 12.5,
       fontStyle: 'bold',
       halign: 'center',
-      cellPadding: 3.6,
+      cellPadding: 3.8,
     },
     columnStyles: {
       0: { cellWidth: 14, halign: 'center', fontStyle: 'bold' },
@@ -376,9 +376,9 @@ export function downloadPartyLedgerPdf(params: {
     ],
     styles: {
       font: 'helvetica',
-      fontSize: 10.5,
-      fontStyle: 'normal',
-      cellPadding: 3,
+      fontSize: 12,
+      fontStyle: 'bold',
+      cellPadding: 3.2,
       lineColor: BORDER_COLOR,
       lineWidth: 0.25,
       textColor: [30, 41, 59],
@@ -407,7 +407,7 @@ export function downloadPartyLedgerPdf(params: {
       }
       if (data.row.index === 3) {
         data.cell.styles.fillColor = BLUE_HIGHLIGHT_FILL
-        data.cell.styles.fontSize = 11.5
+        data.cell.styles.fontSize = 13.5
         data.cell.styles.fontStyle = 'bold'
         if (data.column.index === 0) {
           data.cell.styles.textColor = NAVY_DARK

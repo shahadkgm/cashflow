@@ -14,6 +14,7 @@ import {
   PageLoadingSkeleton,
   Pagination,
 } from '@/client/components/ui/States'
+import { useDebouncedValue } from '@/client/hooks/useDebouncedValue'
 import { partiesListQueryOptions } from '@/client/queries/financeQueries'
 import {
   addDaysToDateKey,
@@ -31,6 +32,7 @@ const PAGE_SIZE = 15
 function KhataCategoriesPage() {
   const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 350)
   const [startDateKey, setStartDateKey] = useState('')
   const [endDateKey, setEndDateKey] = useState('')
   const [page, setPage] = useState(1)
@@ -78,7 +80,7 @@ function KhataCategoriesPage() {
     setPage(1)
   }
 
-  const term = search.trim().toLowerCase()
+  const term = debouncedSearch.trim().toLowerCase()
   const filteredCategories = term
     ? data.categorySummaries.filter((c) =>
         c.category.toLowerCase().includes(term),

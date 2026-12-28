@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   ArrowDownLeft,
@@ -34,6 +34,7 @@ import {
   unifiedTransactionsQueryOptions,
   useDeleteUnifiedTransactionMutation,
 } from '@/client/queries/financeQueries'
+import { useDebouncedValue } from '@/client/hooks/useDebouncedValue'
 import { useUIStore } from '@/client/store/uiStore'
 import { downloadCsvFile, downloadTransactionsPdf } from '@/client/utils/download'
 import type {
@@ -54,6 +55,7 @@ export const Route = createFileRoute('/_app/transactions')({
 function TransactionsPage() {
   const { openQuickModal } = useUIStore()
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 350)
   const [source, setSource] = useState<'all' | UnifiedTransactionSource>('all')
   const [flow, setFlow] = useState<'all' | 'inflow' | 'outflow'>('all')
   const [partyId, setPartyId] = useState('')
@@ -70,9 +72,9 @@ function TransactionsPage() {
     partiesListQueryOptions({ type: 'all', includeArchived: true }),
   )
   const categoriesQuery = useQuery(categoriesListQueryOptions())
-  const txQuery = useQuery(
-    unifiedTransactionsQueryOptions({
-      search: search || undefined,
+  const txQuery = useQuery({
+    ...unifiedTransactionsQueryOptions({
+      search: debouncedSearch || undefined,
       source,
       flow,
       partyId: partyId || undefined,
@@ -83,7 +85,8 @@ function TransactionsPage() {
       page,
       pageSize: 20,
     }),
-  )
+    placeholderData: keepPreviousData,
+  })
   const deleteTx = useDeleteUnifiedTransactionMutation()
 
   const parties = partiesQuery.data?.parties ?? []

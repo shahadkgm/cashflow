@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Download, Edit2, Plus, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { useDebouncedValue } from '@/client/hooks/useDebouncedValue'
 import { IncomeExpenseFormModal } from '@/client/components/forms/IncomeExpenseFormModal'
 import { Badge } from '@/client/components/ui/Badge'
 import { Button } from '@/client/components/ui/Button'
@@ -35,6 +36,7 @@ export const Route = createFileRoute('/_app/income')({
 
 function IncomePage() {
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 350)
   const [categoryName, setCategoryName] = useState('all')
   const [startDateKey, setStartDateKey] = useState('')
   const [endDateKey, setEndDateKey] = useState('')
@@ -45,16 +47,17 @@ function IncomePage() {
   const [deletingItem, setDeletingItem] = useState<IncomeEntryDTO | null>(null)
 
   const categoriesQuery = useQuery(categoriesListQueryOptions('income'))
-  const incomeQuery = useQuery(
-    incomeListQueryOptions({
-      search: search || undefined,
+  const incomeQuery = useQuery({
+    ...incomeListQueryOptions({
+      search: debouncedSearch || undefined,
       categoryName: categoryName === 'all' ? undefined : categoryName,
       startDateKey: startDateKey || undefined,
       endDateKey: endDateKey || undefined,
       page,
       pageSize: 15,
     }),
-  )
+    placeholderData: keepPreviousData,
+  })
   const { deleteIncome } = useIncomeExpenseMutations()
 
   if (incomeQuery.isLoading) return <PageLoadingSkeleton />

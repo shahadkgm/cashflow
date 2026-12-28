@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   Archive,
@@ -39,6 +39,7 @@ import {
   PageLoadingSkeleton,
   Pagination,
 } from '@/client/components/ui/States'
+import { useDebouncedValue } from '@/client/hooks/useDebouncedValue'
 import { downloadCsvFile, downloadPartyLedgerPdf } from '@/client/utils/download'
 import {
   partyLedgerQueryOptions,
@@ -63,6 +64,7 @@ function PartyLedgerDetailPage() {
   const navigate = useNavigate()
   const todayKey = getTodayISTDateKey()
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search, 350)
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [startDateKey, setStartDateKey] = useState('')
   const [endDateKey, setEndDateKey] = useState('')
@@ -83,14 +85,15 @@ function PartyLedgerDetailPage() {
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const longPressTriggeredRef = useRef(false)
 
-  const ledgerQuery = useQuery(
-    partyLedgerQueryOptions({
+  const ledgerQuery = useQuery({
+    ...partyLedgerQueryOptions({
       partyId,
-      search: search || undefined,
+      search: debouncedSearch || undefined,
       startDateKey: startDateKey || undefined,
       endDateKey: endDateKey || undefined,
     }),
-  )
+    placeholderData: keepPreviousData,
+  })
   const { deleteEntry } = useKhataMutations()
   const { archiveParty, deleteParty } = usePartyMutations()
 
