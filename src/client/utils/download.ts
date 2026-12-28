@@ -465,6 +465,380 @@ export function downloadPartyLedgerPdf(params: {
 }
 
 /**
+ * Generates and downloads a filtered multi-party Khata PDF statement
+ * with all matching entries and party balance summary.
+ */
+export function downloadPartiesFilteredPdf(params: {
+  title: string
+  parties: PartySummaryDTO[]
+  entries: KhataEntryDTO[]
+  startDateKey?: string
+  endDateKey?: string
+  includeEntries: boolean
+}): void {
+  const { title, parties, entries, startDateKey, endDateKey, includeEntries } =
+    params
+  const chronological = [...entries].sort((a, b) => {
+    const dateDiff = a.dateKey.localeCompare(b.dateKey)
+    if (dateDiff !== 0) return dateDiff
+    return a.createdAt.localeCompare(b.createdAt)
+  })
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+  const rangeStart =
+    startDateKey || chronological[0]?.dateKey || getTodayISTDateKey()
+  const rangeEnd =
+    endDateKey ||
+    chronological[chronological.length - 1]?.dateKey ||
+    getTodayISTDateKey()
+
+  let currentY = drawStatementBanner(doc, {
+    partyName: title,
+    dateRangeText: `${formatPdfDate(rangeStart)}  To  ${formatPdfDate(rangeEnd)}`,
+  })
+
+  let totalDebitPaise = 0
+  let totalCreditPaise = 0
+  let maxDecimals = 2
+
+  for (const p of parties) {
+    maxDecimals = Math.max(maxDecimals, p.maxDecimalPlaces ?? 2)
+  }
+
+  if (includeEntries) {
+    const entryRows = chronological.map((entry, idx) => {
+      const entryDecimals = entry.decimalPlaces ?? 2
+      maxDecimals = Math.max(maxDecimals, entryDecimals)
+      const isDebit = entry.type === 'you_got'
+      if (isDebit) totalDebitPaise += entry.amountPaise
+      else totalCreditPaise += entry.amountPaise
+
+      const categoryAndDesc = entry.notes
+        ? `${entry.description || '—'}\n${entry.notes}`
+        : entry.description || '—'
+
+      return [
+        String(idx + 1),
+        formatPdfDate(entry.dateKey),
+        entry.partyName || '—',
+        categoryAndDesc,
+        isDebit
+          ? formatIndianNumberPlain(entry.amountPaise, {
+              minDecimals: entryDecimals,
+            })
+          : '–',
+        !isDebit
+          ? formatIndianNumberPlain(entry.amountPaise, {
+              minDecimals: entryDecimals,
+            })
+          : '–',
+      ]
+    })
+
+    autoTable(doc, {
+      startY: currentY,
+      margin: { left: 12, right: 12 },
+      theme: 'grid',
+      head: [['#', 'Date', 'Party', 'Category', 'Debit', 'Credit']],
+      body:
+        entryRows.length > 0
+          ? entryRows
+          : [['—', '—', '—', 'No entries in selected filter', '–', '–']],
+      styles: {
+        font: 'helvetica',
+        fontSize: 11,
+        fontStyle: 'bold',
+        cellPadding: 3,
+        lineColor: BORDER_COLOR,
+        lineWidth: 0.25,
+        textColor: [30, 41, 59],
+        valign: 'middle',
+      },
+      headStyles: {
+        fillColor: NAVY_DARK,
+        textColor: [255, 255, 255],
+        fontSize: 11.5,
+        fontStyle: 'bold',
+        halign: 'center',
+        cellPadding: 3.4,
+      },
+      columnStyles: {
+        0: { cellWidth: 11, halign: 'center' },
+        1: { cellWidth: 28, halign: 'center' },
+        2: { cellWidth: 36, halign: 'left' },
+        3: { cellWidth: 45, halign: 'left' },
+        4: {
+          cellWidth: 33,
+          halign: 'center',
+          fillColor: GREEN_FILL,
+          textColor: GREEN_TEXT,
+        },
+        5: {
+          cellWidth: 33,
+          halign: 'center',
+          fillColor: RED_FILL,
+          textColor: RED_TEXT,
+        },
+      },
+      didParseCell: (data) => {
+        if (data.section === 'head') {
+          data.cell.styles.fillColor = NAVY_DARK
+          data.cell.styles.textColor = [255, 255, 255]
+        }
+        if (data.section === 'body' && data.column.index === 4) {
+          data.cell.styles.fillColor = GREEN_FILL
+          data.cell.styles.textColor = GREEN_TEXT
+        }
+        if (data.section === 'body' && data.column.index === 5) {
+          data.cell.styles.fillColor = RED_FILL
+          data.cell.styles.textColor = RED_TEXT
+        }
+      },
+    })
+
+    currentY = getFinalY(doc, currentY + 20) + 8
+  } else {
+    for (const p of parties) {
+      totalDebitPaise += p.totalYouGotPaise
+      totalCreditPaise += p.totalYouGavePaise
+    }
+  }
+
+  let totalToMePaise = 0
+  let totalToYouPaise = 0
+  for (const p of parties) {
+    if (p.netBalancePaise > 0) totalToMePaise += p.netBalancePaise
+    else if (p.netBalancePaise < 0)
+      totalToYouPaise += Math.abs(p.netBalancePaise)
+  }
+  const netBalancePaise = totalToMePaise - totalToYouPaise
+
+  const partyRows = parties.map((p, idx) => {
+    const dec = p.maxDecimalPlaces ?? 2
+    const balText =
+      p.netBalancePaise > 0
+        ? `${formatIndianNumberPlain(p.netBalancePaise, { minDecimals: dec })} Dr`
+        : p.netBalancePaise < 0
+          ? `${formatIndianNumberPlain(Math.abs(p.netBalancePaise), { minDecimals: dec })} Cr`
+          : formatIndianNumberPlain(0, { minDecimals: dec })
+    return [
+      String(idx + 1),
+      p.name,
+      p.type === 'customer' ? 'Customer' : 'Supplier',
+      formatIndianNumberPlain(p.totalYouGotPaise, { minDecimals: dec }),
+      formatIndianNumberPlain(p.totalYouGavePaise, { minDecimals: dec }),
+      balText,
+    ]
+  })
+
+  autoTable(doc, {
+    startY: currentY,
+    margin: { left: 12, right: 12 },
+    theme: 'grid',
+    head: [['#', 'Party', 'Type', 'Debit', 'Credit', 'Balance']],
+    body:
+      partyRows.length > 0
+        ? partyRows
+        : [['—', 'No parties match filter', '—', '–', '–', '–']],
+    styles: {
+      font: 'helvetica',
+      fontSize: 10.5,
+      fontStyle: 'bold',
+      cellPadding: 3,
+      lineColor: BORDER_COLOR,
+      lineWidth: 0.25,
+      textColor: [30, 41, 59],
+      valign: 'middle',
+    },
+    headStyles: {
+      fillColor: NAVY_DARK,
+      textColor: [255, 255, 255],
+      fontSize: 11,
+      fontStyle: 'bold',
+      halign: 'center',
+      cellPadding: 3.2,
+    },
+    columnStyles: {
+      0: { cellWidth: 11, halign: 'center' },
+      1: { cellWidth: 45, halign: 'left' },
+      2: { cellWidth: 24, halign: 'center' },
+      3: {
+        cellWidth: 34,
+        halign: 'center',
+        fillColor: GREEN_FILL,
+        textColor: GREEN_TEXT,
+      },
+      4: {
+        cellWidth: 34,
+        halign: 'center',
+        fillColor: RED_FILL,
+        textColor: RED_TEXT,
+      },
+      5: { cellWidth: 38, halign: 'center' },
+    },
+    didParseCell: (data) => {
+      if (data.section === 'head') {
+        data.cell.styles.fillColor = NAVY_DARK
+        data.cell.styles.textColor = [255, 255, 255]
+      }
+      if (data.section === 'body' && data.column.index === 3) {
+        data.cell.styles.fillColor = GREEN_FILL
+        data.cell.styles.textColor = GREEN_TEXT
+      }
+      if (data.section === 'body' && data.column.index === 4) {
+        data.cell.styles.fillColor = RED_FILL
+        data.cell.styles.textColor = RED_TEXT
+      }
+      if (data.section === 'body' && data.column.index === 5) {
+        const party = parties[data.row.index]
+        if (party) {
+          if (party.netBalancePaise > 0) {
+            data.cell.styles.textColor = GREEN_TEXT
+          } else if (party.netBalancePaise < 0) {
+            data.cell.styles.textColor = RED_TEXT
+          }
+        }
+      }
+    },
+  })
+
+  const afterTableY = getFinalY(doc, currentY + 20) + 8
+  const pageWidth = doc.internal.pageSize.getWidth()
+  const pageHeight = doc.internal.pageSize.getHeight()
+  const summaryStartY =
+    afterTableY + 42 > pageHeight - 16
+      ? (doc.addPage(), 14)
+      : afterTableY
+
+  const cardMarginX = 20
+  const cardW = pageWidth - cardMarginX * 2
+  const leftPanelW = 46
+  const summaryTableX = cardMarginX + leftPanelW
+  const summaryTableW = cardW - leftPanelW
+
+  const netLabel =
+    netBalancePaise > 0
+      ? 'Net Balance (To me)'
+      : netBalancePaise < 0
+        ? 'Net Balance (To you)'
+        : 'Net Balance'
+  const netText =
+    netBalancePaise > 0
+      ? `${formatIndianNumberPlain(netBalancePaise, { minDecimals: maxDecimals })} Dr`
+      : netBalancePaise < 0
+        ? `${formatIndianNumberPlain(Math.abs(netBalancePaise), { minDecimals: maxDecimals })} Cr`
+        : formatIndianNumberPlain(0, { minDecimals: maxDecimals })
+
+  autoTable(doc, {
+    startY: summaryStartY,
+    margin: { left: summaryTableX, right: cardMarginX },
+    tableWidth: summaryTableW,
+    theme: 'grid',
+    body: [
+      [
+        'Total Debit',
+        formatIndianNumberPlain(totalDebitPaise, { minDecimals: maxDecimals }),
+      ],
+      [
+        'Total Credit',
+        formatIndianNumberPlain(totalCreditPaise, { minDecimals: maxDecimals }),
+      ],
+      [
+        'To Me (+)',
+        formatIndianNumberPlain(totalToMePaise, { minDecimals: maxDecimals }),
+      ],
+      [
+        'To You (−)',
+        formatIndianNumberPlain(totalToYouPaise, { minDecimals: maxDecimals }),
+      ],
+      [netLabel, netText],
+    ],
+    styles: {
+      font: 'helvetica',
+      fontSize: 11.5,
+      fontStyle: 'bold',
+      cellPadding: 3,
+      lineColor: BORDER_COLOR,
+      lineWidth: 0.25,
+      textColor: [30, 41, 59],
+      valign: 'middle',
+    },
+    columnStyles: {
+      0: { cellWidth: summaryTableW * 0.52, halign: 'left' },
+      1: { cellWidth: summaryTableW * 0.48, halign: 'center' },
+    },
+    didParseCell: (data) => {
+      if (data.row.index === 0 && data.column.index === 1) {
+        data.cell.styles.fillColor = GREEN_FILL
+        data.cell.styles.textColor = GREEN_TEXT
+      }
+      if (data.row.index === 1 && data.column.index === 1) {
+        data.cell.styles.fillColor = RED_FILL
+        data.cell.styles.textColor = RED_TEXT
+      }
+      if (data.row.index === 2 && data.column.index === 1) {
+        data.cell.styles.textColor = GREEN_TEXT
+      }
+      if (data.row.index === 3 && data.column.index === 1) {
+        data.cell.styles.textColor = RED_TEXT
+      }
+      if (data.row.index === 4) {
+        data.cell.styles.fillColor = BLUE_HIGHLIGHT_FILL
+        data.cell.styles.fontSize = 13
+        if (data.column.index === 0) {
+          data.cell.styles.textColor = NAVY_DARK
+        } else {
+          data.cell.styles.textColor =
+            netBalancePaise > 0
+              ? GREEN_TEXT
+              : netBalancePaise < 0
+                ? RED_TEXT
+                : NAVY_DARK
+        }
+      }
+    },
+  })
+
+  const summaryEndY = getFinalY(doc, summaryStartY + 38)
+  const panelH = Math.max(36, summaryEndY - summaryStartY)
+
+  doc.setFillColor(...NAVY_DARK)
+  doc.roundedRect(cardMarginX, summaryStartY, leftPanelW, panelH, 3, 3, 'F')
+  doc.rect(cardMarginX + leftPanelW - 3, summaryStartY, 3, panelH, 'F')
+
+  const chartX = cardMarginX + leftPanelW / 2 - 5.5
+  const chartY = summaryStartY + panelH / 2 - 11
+  doc.setDrawColor(255, 255, 255)
+  doc.setLineWidth(0.55)
+  doc.rect(chartX, chartY + 4, 2.5, 4)
+  doc.rect(chartX + 4, chartY + 2, 2.5, 6)
+  doc.rect(chartX + 8, chartY, 2.5, 8)
+  doc.line(chartX - 0.5, chartY + 2.5, chartX + 9.5, chartY - 2)
+
+  doc.setTextColor(255, 255, 255)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(9)
+  doc.text('A C C O U N T', cardMarginX + leftPanelW / 2, summaryStartY + panelH / 2 + 2.5, {
+    align: 'center',
+  })
+  doc.text('S U M M A R Y', cardMarginX + leftPanelW / 2, summaryStartY + panelH / 2 + 7, {
+    align: 'center',
+  })
+  doc.setLineWidth(0.45)
+  doc.line(
+    cardMarginX + 12,
+    summaryStartY + panelH / 2 + 10.5,
+    cardMarginX + leftPanelW - 12,
+    summaryStartY + panelH / 2 + 10.5,
+  )
+
+  drawFooterWave(doc)
+
+  const safeTitle = title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
+  doc.save(`${safeTitle}-statement.pdf`)
+}
+
+/**
  * Generates and downloads a green/red CashBook PDF statement.
  */
 export function downloadCashBookPdf(params: {

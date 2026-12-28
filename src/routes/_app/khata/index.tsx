@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Edit2,
+  FileDown,
   Filter,
   Plus,
   Search,
@@ -17,7 +18,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { PartyFormModal } from '@/client/components/forms/PartyFormModal'
 import { Badge } from '@/client/components/ui/Badge'
@@ -50,7 +51,15 @@ import {
 } from '@/client/queries/financeQueries'
 import { useDebouncedValue } from '@/client/hooks/useDebouncedValue'
 import { useUIStore } from '@/client/store/uiStore'
-import type { PartyDTO, PartySummaryDTO, PartyType } from '@/shared/types/finance'
+import { downloadPartiesFilteredPdf } from '@/client/utils/download'
+import { getPartyLedgerFn } from '@/server/api/khata'
+import { listPartiesFn } from '@/server/api/parties'
+import type {
+  KhataEntryDTO,
+  PartyDTO,
+  PartySummaryDTO,
+  PartyType,
+} from '@/shared/types/finance'
 import {
   addDaysToDateKey,
   formatDisplayDate,
@@ -78,6 +87,7 @@ function KhataPartiesPage() {
   const [editingParty, setEditingParty] = useState<PartyDTO | null>(null)
   const [deletingParty, setDeletingParty] = useState<PartySummaryDTO | null>(null)
   const [reminderModalOpen, setReminderModalOpen] = useState(false)
+  const [pdfModalOpen, setPdfModalOpen] = useState(false)
 
   const partiesQuery = useQuery({
     ...partiesListQueryOptions({
@@ -160,6 +170,14 @@ function KhataPartiesPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            leftIcon={<FileDown className="h-3.5 w-3.5 text-[#5537EE]" />}
+            onClick={() => setPdfModalOpen(true)}
+          >
+            Download PDF
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -796,6 +814,16 @@ function KhataPartiesPage() {
         parties={data.parties}
       />
 
+      <PartiesPdfFilterModal
+        open={pdfModalOpen}
+        onClose={() => setPdfModalOpen(false)}
+        initialType={typeFilter}
+        initialIncludeArchived={includeArchived}
+        initialSearch={search}
+        initialStartDateKey={startDateKey}
+        initialEndDateKey={endDateKey}
+      />
+
       <ConfirmDialog
         open={Boolean(deletingParty)}
         onClose={() => setDeletingParty(null)}
@@ -948,6 +976,254 @@ function ReminderCreateModal({
           </Button>
           <Button type="submit" loading={createReminder.isPending}>
             Save Reminder
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function PartiesPdfFilterModal({
+  open,
+  onClose,
+  initialType,
+  initialIncludeArchived,
+  initialSearch,
+  initialStartDateKey,
+  initialEndDateKey,
+}: {
+  open: boolean
+  onClose: () => void
+  initialType: 'all' | PartyType
+  initialIncludeArchived: boolean
+  initialSearch: string
+  initialStartDateKey: string
+  initialEndDateKey: string
+}) {
+  const todayKey = getTodayISTDateKey()
+  const [type, setType] = useState<'all' | PartyType>(initialType)
+  const [includeArchived, setIncludeArchived] = useState(initialIncludeArchived)
+  const [search, setSearch] = useState(initialSearch)
+  const [startDateKey, setStartDateKey] = useState(initialStartDateKey)
+  const [endDateKey, setEndDateKey] = useState(initialEndDateKey)
+  const [includeEntries, setIncludeEntries] = useState(true)
+  const [downloading, setDownloading] = useState(false)
+
+  // Sync modal defaults whenever opened
+  const handleOpenSync = () => {
+    setType(initialType)
+    setIncludeArchived(initialIncludeArchived)
+    setSearch(initialSearch)
+    setStartDateKey(initialStartDateKey)
+    setEndDateKey(initialEndDateKey)
+    setIncludeEntries(true)
+  }
+
+  useEffect(() => {
+    if (open) {
+      handleOpenSync()
+    }
+  }, [
+    open,
+    initialType,
+    initialIncludeArchived,
+    initialSearch,
+    initialStartDateKey,
+    initialEndDateKey,
+  ])
+
+  const handleDownload = async (e: FormEvent) => {
+    e.preventDefault()
+    setDownloading(true)
+    try {
+      const res = await listPartiesFn({
+        data: {
+          search: search.trim() || undefined,
+          type,
+          includeArchived,
+          startDateKey: startDateKey || undefined,
+          endDateKey: endDateKey || undefined,
+        },
+      })
+
+      let allEntries: KhataEntryDTO[] = []
+      if (includeEntries && res.parties.length > 0) {
+        const ledgers = await Promise.all(
+          res.parties.map((p) =>
+            getPartyLedgerFn({
+              data: {
+                partyId: p.id,
+                startDateKey: startDateKey || undefined,
+                endDateKey: endDateKey || undefined,
+              },
+            }),
+          ),
+        )
+        allEntries = ledgers.flatMap((l) => l.entries)
+      }
+
+      const title =
+        type === 'customer'
+          ? 'Customer Parties'
+          : type === 'supplier'
+            ? 'Supplier Parties'
+            : 'All Parties'
+
+      downloadPartiesFilteredPdf({
+        title,
+        parties: res.parties,
+        entries: allEntries,
+        startDateKey: startDateKey || undefined,
+        endDateKey: endDateKey || undefined,
+        includeEntries,
+      })
+
+      toast.success('Filtered Parties PDF downloaded')
+      onClose()
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to generate PDF',
+      )
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const monthStartKey = `${todayKey.slice(0, 7)}-01`
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Download Parties PDF"
+      subtitle="Filter parties and dates to export all matching entries & balances"
+    >
+      <form onSubmit={handleDownload} className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Quick Date Range
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setStartDateKey('')
+                setEndDateKey('')
+              }}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                !startDateKey && !endDateKey
+                  ? 'border-[#5537EE] bg-[#5537EE]/10 text-[#5537EE]'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+              }`}
+            >
+              All Time
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStartDateKey(todayKey)
+                setEndDateKey(todayKey)
+              }}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                startDateKey === todayKey && endDateKey === todayKey
+                  ? 'border-[#5537EE] bg-[#5537EE]/10 text-[#5537EE]'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+              }`}
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStartDateKey(monthStartKey)
+                setEndDateKey(todayKey)
+              }}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                startDateKey === monthStartKey && endDateKey === todayKey
+                  ? 'border-[#5537EE] bg-[#5537EE]/10 text-[#5537EE]'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+              }`}
+            >
+              This Month
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenSync}
+              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 cursor-pointer"
+            >
+              Use Page Filters
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SelectField
+            id="pdf-party-type"
+            label="Party Type"
+            value={type}
+            onChange={(e) => setType(e.target.value as 'all' | PartyType)}
+          >
+            <option value="all">All Parties</option>
+            <option value="customer">Customers Only</option>
+            <option value="supplier">Suppliers Only</option>
+          </SelectField>
+          <InputField
+            id="pdf-party-search"
+            label="Party Name / Phone (Optional)"
+            placeholder="Filter by name or phone..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <InputField
+            id="pdf-start-date"
+            label="From Date (Optional)"
+            type="date"
+            value={startDateKey}
+            onChange={(e) => setStartDateKey(e.target.value)}
+          />
+          <InputField
+            id="pdf-end-date"
+            label="To Date (Optional)"
+            type="date"
+            value={endDateKey}
+            onChange={(e) => setEndDateKey(e.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeEntries}
+              onChange={(e) => setIncludeEntries(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-[#5537EE]"
+            />
+            Include all Debit & Credit entries (not just party totals)
+          </label>
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(e) => setIncludeArchived(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-[#5537EE]"
+            />
+            Include archived parties
+          </label>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={onClose} disabled={downloading}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            loading={downloading}
+            leftIcon={<FileDown className="h-3.5 w-3.5" />}
+          >
+            Download PDF
           </Button>
         </div>
       </form>
