@@ -492,56 +492,64 @@ function PartyLedgerDetailPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div
               className={`col-span-2 rounded-xl border p-3.5 sm:col-span-1 ${
-                party.netBalancePaise > 0
+                net > 0
                   ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30'
-                  : party.netBalancePaise < 0
+                  : net < 0
                     ? 'border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/30'
                     : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40'
               }`}
             >
               <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                All-Time Balance
+                {hasActiveFilter ? 'Filtered Balance' : 'All-Time Balance'}
               </div>
               <div
                 className={`mt-1 text-base font-bold tabular-nums sm:text-lg ${
-                  party.netBalancePaise > 0
+                  net > 0
                     ? 'text-emerald-700 dark:text-emerald-400'
-                    : party.netBalancePaise < 0
+                    : net < 0
                       ? 'text-rose-700 dark:text-rose-400'
                       : 'text-slate-600'
                 }`}
               >
-                {formatINR(party.netBalancePaise, {
+                {formatINR(net, {
                   showSign: true,
-                  minDecimals: overallDecimals,
+                  minDecimals: balanceDecimals,
                 })}
               </div>
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span
                   className={`font-bold ${
-                    party.netBalancePaise > 0
+                    net > 0
                       ? 'text-emerald-600 dark:text-emerald-400'
-                      : party.netBalancePaise < 0
+                      : net < 0
                         ? 'text-rose-600 dark:text-rose-400'
                         : 'text-slate-500'
                   }`}
                 >
-                  {party.netBalancePaise > 0
-                    ? 'to me'
-                    : party.netBalancePaise < 0
-                      ? 'to you'
-                      : 'Settled'}
+                  {net > 0 ? 'to me' : net < 0 ? 'to you' : 'Settled'}
                 </span>
                 <span className="text-[10px] text-slate-500 dark:text-slate-400">
-                  • Opening:{' '}
-                  {party.openingBalancePaise === 0
-                    ? formatINR(0)
-                    : formatINR(
-                        party.openingBalanceDirection === 'you_got'
-                          ? party.openingBalancePaise
-                          : -party.openingBalancePaise,
-                        { showSign: true },
-                      )}
+                  {hasActiveFilter ? (
+                    <>
+                      • All-Time:{' '}
+                      {formatINR(party.netBalancePaise, {
+                        showSign: true,
+                        minDecimals: overallDecimals,
+                      })}
+                    </>
+                  ) : (
+                    <>
+                      • Opening:{' '}
+                      {party.openingBalancePaise === 0
+                        ? formatINR(0)
+                        : formatINR(
+                            party.openingBalanceDirection === 'you_got'
+                              ? party.openingBalancePaise
+                              : -party.openingBalancePaise,
+                            { showSign: true },
+                          )}
+                    </>
+                  )}
                 </span>
               </div>
             </div>

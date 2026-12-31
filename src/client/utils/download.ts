@@ -184,19 +184,22 @@ function drawFooterWave(doc: jsPDF): void {
   }
 }
 
-/**
- * Generates and downloads a navy-styled Khata Party Ledger PDF statement.
- */
-export function downloadPartyLedgerPdf(params: {
-  party: PartySummaryDTO
-  entries: KhataEntryDTO[]
-  startDateKey?: string
-  endDateKey?: string
-}): void {
+function renderPartyLedgerToDoc(
+  doc: jsPDF,
+  params: {
+    party: PartySummaryDTO
+    entries: KhataEntryDTO[]
+    startDateKey?: string
+    endDateKey?: string
+  },
+): void {
   const { party, entries, startDateKey, endDateKey } = params
-  const chronological = [...entries].reverse()
+  const chronological = [...entries].sort((a, b) => {
+    const dateDiff = a.dateKey.localeCompare(b.dateKey)
+    if (dateDiff !== 0) return dateDiff
+    return a.createdAt.localeCompare(b.createdAt)
+  })
 
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const rangeStart =
     startDateKey || chronological[0]?.dateKey || getTodayISTDateKey()
   const rangeEnd =
@@ -311,7 +314,12 @@ export function downloadPartyLedgerPdf(params: {
     },
   })
 
-  const afterTableY = getFinalY(doc, startY + 20) + 8
+  const rawAfterTableY = getFinalY(doc, startY + 20) + 8
+  const pageHeight = doc.internal.pageSize.getHeight()
+  const afterTableY =
+    rawAfterTableY + 40 > pageHeight - 16
+      ? (doc.addPage(), 14)
+      : rawAfterTableY
 
   const openingSigned =
     party.openingBalanceDirection === 'you_got'
@@ -457,11 +465,63 @@ export function downloadPartyLedgerPdf(params: {
     cardMarginX + leftPanelW - 12,
     afterTableY + panelH / 2 + 10.5,
   )
+}
 
+/**
+ * Generates and downloads a navy-styled Khata Party Ledger PDF statement.
+ */
+export function downloadPartyLedgerPdf(params: {
+  party: PartySummaryDTO
+  entries: KhataEntryDTO[]
+  startDateKey?: string
+  endDateKey?: string
+}): void {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+  renderPartyLedgerToDoc(doc, params)
   drawFooterWave(doc)
 
-  const safeName = party.name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
+  const safeName = params.party.name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
   doc.save(`${safeName}-ledger.pdf`)
+}
+
+/**
+ * Generates and downloads one combined PDF containing an individual
+ * personal ledger statement section for each party.
+ */
+export function downloadAllPartiesPersonalLedgersPdf(params: {
+  title: string
+  partyLedgers: Array<{
+    party: PartySummaryDTO
+    entries: KhataEntryDTO[]
+  }>
+  startDateKey?: string
+  endDateKey?: string
+}): void {
+  const { title, partyLedgers, startDateKey, endDateKey } = params
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+
+  if (partyLedgers.length === 0) {
+    drawStatementBanner(doc, {
+      partyName: title,
+      dateRangeText: `${formatPdfDate(startDateKey || getTodayISTDateKey())}  To  ${formatPdfDate(endDateKey || getTodayISTDateKey())}`,
+    })
+  } else {
+    partyLedgers.forEach((item, index) => {
+      if (index > 0) {
+        doc.addPage()
+      }
+      renderPartyLedgerToDoc(doc, {
+        party: item.party,
+        entries: item.entries,
+        startDateKey,
+        endDateKey,
+      })
+    })
+  }
+
+  drawFooterWave(doc)
+  const safeTitle = title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
+  doc.save(`${safeTitle}-personal-ledgers.pdf`)
 }
 
 /**

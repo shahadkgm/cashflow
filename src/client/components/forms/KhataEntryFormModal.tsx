@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, Edit2, Plus, Trash2, X } from 'lucide-react'
+import { Check, Edit2, Plus, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import {
@@ -55,6 +55,7 @@ export function KhataEntryFormModal({
 
   const [optionMode, setOptionMode] = useState<'idle' | 'add' | 'edit'>('idle')
   const [optionDraft, setOptionDraft] = useState('')
+  const [categorySearch, setCategorySearch] = useState('')
 
   const parties = partiesData?.parties ?? []
   const selectedOptionObj = noteOptions.find((o) => o.label === description) ?? null
@@ -64,6 +65,7 @@ export function KhataEntryFormModal({
     setError(null)
     setOptionMode('idle')
     setOptionDraft('')
+    setCategorySearch('')
     if (editingEntry) {
       setPartyId(editingEntry.partyId)
       setType(editingEntry.type)
@@ -369,23 +371,90 @@ export function KhataEntryFormModal({
             </div>
           </div>
 
-          <SelectField
-            id="khata-note-select"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          >
-            {noteOptions.length === 0 && !description && (
-              <option value="">No categories yet — click + Add</option>
-            )}
-            {!hasCurrentInOptions && description && (
-              <option value={description}>{description}</option>
-            )}
-            {noteOptions.map((opt) => (
-              <option key={opt.id} value={opt.label}>
-                {opt.label}
-              </option>
-            ))}
-          </SelectField>
+          {noteOptions.length > 3 ? (
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <input
+                  id="khata-note-select"
+                  type="text"
+                  value={categorySearch}
+                  onChange={(e) => setCategorySearch(e.target.value)}
+                  placeholder={`Search categories (${description ? `selected: ${description}` : 'none selected'})...`}
+                  className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-8 text-xs text-slate-900 focus:border-[#5537EE] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                {categorySearch && (
+                  <button
+                    type="button"
+                    onClick={() => setCategorySearch('')}
+                    aria-label="Clear category search"
+                    className="absolute right-2.5 top-2 rounded p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="max-h-36 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-950">
+                {(() => {
+                  const allCategoryLabels = [
+                    ...(!hasCurrentInOptions && description
+                      ? [{ id: '__historical__', label: description }]
+                      : []),
+                    ...noteOptions,
+                  ]
+                  const q = categorySearch.trim().toLowerCase()
+                  const matches = q
+                    ? allCategoryLabels.filter((o) =>
+                        o.label.toLowerCase().includes(q),
+                      )
+                    : allCategoryLabels
+                  if (matches.length === 0) {
+                    return (
+                      <div className="px-2.5 py-2 text-center text-xs text-slate-400">
+                        No matching category — click + Add to create "{categorySearch.trim()}"
+                      </div>
+                    )
+                  }
+                  return matches.map((opt) => {
+                    const active = opt.label === description
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setDescription(opt.label)}
+                        className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                          active
+                            ? 'bg-[#5537EE]/10 font-semibold text-[#5537EE] dark:bg-[#5537EE]/20 dark:text-indigo-300'
+                            : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      </button>
+                    )
+                  })
+                })()}
+              </div>
+            </div>
+          ) : (
+            <SelectField
+              id="khata-note-select"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            >
+              {noteOptions.length === 0 && !description && (
+                <option value="">No categories yet — click + Add</option>
+              )}
+              {!hasCurrentInOptions && description && (
+                <option value={description}>{description}</option>
+              )}
+              {noteOptions.map((opt) => (
+                <option key={opt.id} value={opt.label}>
+                  {opt.label}
+                </option>
+              ))}
+            </SelectField>
+          )}
 
           {optionMode !== 'idle' && (
             <div className="mt-2 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800/50">

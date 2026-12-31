@@ -51,7 +51,10 @@ import {
 } from '@/client/queries/financeQueries'
 import { useDebouncedValue } from '@/client/hooks/useDebouncedValue'
 import { useUIStore } from '@/client/store/uiStore'
-import { downloadPartiesFilteredPdf } from '@/client/utils/download'
+import {
+  downloadAllPartiesPersonalLedgersPdf,
+  downloadPartiesFilteredPdf,
+} from '@/client/utils/download'
 import { getPartyLedgerFn } from '@/server/api/khata'
 import { listPartiesFn } from '@/server/api/parties'
 import type {
@@ -1006,6 +1009,7 @@ function PartiesPdfFilterModal({
   const [search, setSearch] = useState(initialSearch)
   const [startDateKey, setStartDateKey] = useState(initialStartDateKey)
   const [endDateKey, setEndDateKey] = useState(initialEndDateKey)
+  const [pdfFormat, setPdfFormat] = useState<'per_party' | 'combined'>('per_party')
   const [includeEntries, setIncludeEntries] = useState(true)
   const [downloading, setDownloading] = useState(false)
 
@@ -1016,6 +1020,7 @@ function PartiesPdfFilterModal({
     setSearch(initialSearch)
     setStartDateKey(initialStartDateKey)
     setEndDateKey(initialEndDateKey)
+    setPdfFormat('per_party')
     setIncludeEntries(true)
   }
 
@@ -1046,22 +1051,6 @@ function PartiesPdfFilterModal({
         },
       })
 
-      let allEntries: KhataEntryDTO[] = []
-      if (includeEntries && res.parties.length > 0) {
-        const ledgers = await Promise.all(
-          res.parties.map((p) =>
-            getPartyLedgerFn({
-              data: {
-                partyId: p.id,
-                startDateKey: startDateKey || undefined,
-                endDateKey: endDateKey || undefined,
-              },
-            }),
-          ),
-        )
-        allEntries = ledgers.flatMap((l) => l.entries)
-      }
-
       const title =
         type === 'customer'
           ? 'Customer Parties'
@@ -1069,16 +1058,46 @@ function PartiesPdfFilterModal({
             ? 'Supplier Parties'
             : 'All Parties'
 
-      downloadPartiesFilteredPdf({
-        title,
-        parties: res.parties,
-        entries: allEntries,
-        startDateKey: startDateKey || undefined,
-        endDateKey: endDateKey || undefined,
-        includeEntries,
-      })
+      const needsLedgers =
+        (pdfFormat === 'per_party' || includeEntries) && res.parties.length > 0
 
-      toast.success('Filtered Parties PDF downloaded')
+      const ledgers = needsLedgers
+        ? await Promise.all(
+            res.parties.map((p) =>
+              getPartyLedgerFn({
+                data: {
+                  partyId: p.id,
+                  startDateKey: startDateKey || undefined,
+                  endDateKey: endDateKey || undefined,
+                },
+              }),
+            ),
+          )
+        : []
+
+      if (pdfFormat === 'per_party') {
+        downloadAllPartiesPersonalLedgersPdf({
+          title,
+          partyLedgers: res.parties.map((p, idx) => ({
+            party: p,
+            entries: ledgers[idx]?.entries ?? [],
+          })),
+          startDateKey: startDateKey || undefined,
+          endDateKey: endDateKey || undefined,
+        })
+        toast.success('All Personal Party Ledgers PDF downloaded')
+      } else {
+        downloadPartiesFilteredPdf({
+          title,
+          parties: res.parties,
+          entries: ledgers.flatMap((l) => l.entries),
+          startDateKey: startDateKey || undefined,
+          endDateKey: endDateKey || undefined,
+          includeEntries,
+        })
+        toast.success('Filtered Parties PDF downloaded')
+      }
+
       onClose()
     } catch (err) {
       toast.error(
@@ -1193,16 +1212,58 @@ function PartiesPdfFilterModal({
           />
         </div>
 
+        <div className="space-y-1.5">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            PDF Style
+          </span>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setPdfFormat('per_party')}
+              className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                pdfFormat === 'per_party'
+                  ? 'border-[#5537EE] bg-[#5537EE]/10 text-[#5537EE] dark:text-indigo-300'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+              }`}
+            >
+              <div className="text-xs font-semibold">
+                Personal Ledger per Party
+              </div>
+              <div className="text-[11px] opacity-80">
+                Each party gets its own statement page
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPdfFormat('combined')}
+              className={`rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                pdfFormat === 'combined'
+                  ? 'border-[#5537EE] bg-[#5537EE]/10 text-[#5537EE] dark:text-indigo-300'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300'
+              }`}
+            >
+              <div className="text-xs font-semibold">
+                Combined Summary & Entries
+              </div>
+              <div className="text-[11px] opacity-80">
+                All entries & party balances in one list
+              </div>
+            </button>
+          </div>
+        </div>
+
         <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeEntries}
-              onChange={(e) => setIncludeEntries(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-[#5537EE]"
-            />
-            Include all Debit & Credit entries (not just party totals)
-          </label>
+          {pdfFormat === 'combined' && (
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeEntries}
+                onChange={(e) => setIncludeEntries(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-[#5537EE]"
+              />
+              Include all Debit & Credit entries (not just party totals)
+            </label>
+          )}
           <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
             <input
               type="checkbox"
